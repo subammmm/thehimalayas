@@ -9,7 +9,7 @@ Your Mapbox API key has been securely integrated into the application.
 ### Environment Variable Storage
 ```bash
 # File: .env (Already configured ✅)
-VITE_MAPBOX_TOKEN=pk.eyJ1Ijoic3ViYW0iLCJhIjoiY21pc3hkempxMDQydDNqcjRqbWxnb2ZpcyJ9.oUeMsJwQ7N9BNa3WnK2csw
+VITE_MAPBOX_TOKEN=<your-mapbox-token>
 ```
 
 ### Git Security
@@ -53,7 +53,7 @@ if (!mapboxgl.accessToken) {
 1. Go to Vercel Dashboard → Your Project → Settings → Environment Variables
 2. Add:
    - Key: `VITE_MAPBOX_TOKEN`
-   - Value: `pk.eyJ1Ijoic3ViYW0iLCJhIjoiY21pc3hkempxMDQydDNqcjRqbWxnb2ZpcyJ9.oUeMsJwQ7N9BNa3WnK2csw`
+   - Value: `<your-mapbox-token>`
    - Apply to: All environments (Production, Preview, Development)
 
 ### For Other Platforms

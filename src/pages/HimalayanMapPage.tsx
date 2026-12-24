@@ -1,17 +1,15 @@
-import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from 'react';
-import { AnimatePresence } from 'framer-motion';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, List, X } from 'lucide-react';
-import { useLocations } from '../hooks/useLocations';
+import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Mountain, X } from 'lucide-react';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { Glyph } from '../components/Glyph';
+import { Wordmark } from '../components/PageShell';
+import { SitePhoto } from '../components/location/SitePhoto';
 import { MapboxCanvas } from '../components/map/MapboxCanvas';
-import { TopSearchBar } from '../components/map/TopSearchBar';
-import { FilterButton } from '../components/map/FilterButton';
-import { FilterPanel } from '../components/map/FilterPanel';
-import { LocationPopover } from '../components/location/LocationPopover';
-import { MobileBottomSheet } from '../components/location/MobileBottomSheet';
-import { mapUrl, matchesFilters, parseMapParams } from '../lib/sites';
-import { usePageTitle } from '../hooks/usePageTitle';
+import { useLocations } from '../hooks/useLocations';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { usePageTitle } from '../hooks/usePageTitle';
+import { countBy, districtLabel, mapUrl, matchesFilters, parseMapParams } from '../lib/sites';
 import type { Location } from '../types';
 
 // Cesium is only needed for the 3D view, so fetch it on first use.
@@ -26,13 +24,17 @@ const CesiumCanvas = lazy(async () => {
             const script = document.createElement('script');
             script.src = '/cesium/Cesium.js';
             script.onload = resolve;
-            script.onerror = reject;
+            script.onerror = () => reject(new Error('Cesium.js could not be downloaded'));
             document.head.append(script);
         });
     }
     const module = await import('../components/map/CesiumCanvas');
     return { default: module.CesiumCanvas };
 });
+
+const Notice3D = ({ children }: { children: string }) => (
+    <div className="absolute inset-0 flex items-center justify-center bg-ink text-white p-6" role="status">{children}</div>
+);
 
 const HimalayanMapPage = () => {
     const navigate = useNavigate();
@@ -43,206 +45,134 @@ const HimalayanMapPage = () => {
     // The view is shareable: ?q=<search>&type=<category>&district=<district>&site=<id>
     // (type and district may repeat). Read once on load, then kept in sync below.
     const [initial] = useState(() => parseMapParams(search));
-    const [searchQuery, setSearchQuery] = useState(initial.query);
-    const [selectedTypes, setSelectedTypes] = useState(initial.types);
-    const [selectedRegions, setSelectedRegions] = useState(initial.districts);
+    const [query, setQuery] = useState(initial.query);
+    const [types, setTypes] = useState(initial.types);
+    const [districts, setDistricts] = useState(initial.districts);
     const [selectedId, setSelectedId] = useState(initial.site ?? null);
-    const [isFilterOpen, setIsFilterOpen] = useState(false);
-    // Without a base map the list is the way in, so start with it open.
-    const [isListOpen, setIsListOpen] = useState(!import.meta.env.VITE_MAPBOX_TOKEN && !initial.site);
-    const [is3DMode, setIs3DMode] = useState(false);
+    const [is3D, setIs3D] = useState(false);
+    const panel = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        const next = mapUrl({ query: searchQuery, types: selectedTypes, districts: selectedRegions, site: selectedId ?? undefined });
-        const nextSearch = next.slice('/map'.length);
-        if (nextSearch !== window.location.search) navigate(next, { replace: true });
-    }, [searchQuery, selectedTypes, selectedRegions, selectedId, navigate]);
+        const next = mapUrl({ query, types, districts, site: selectedId ?? undefined });
+        if (next.slice('/map'.length) !== window.location.search) navigate(next, { replace: true });
+    }, [query, types, districts, selectedId, navigate]);
 
-    const selectedLocation = useMemo(
-        () => locations.find(loc => loc.id === selectedId) ?? null,
-        [locations, selectedId]
+    const selected = useMemo(() => locations.find(site => site.id === selectedId) ?? null, [locations, selectedId]);
+    const select = useCallback((site: Location) => {
+        setSelectedId(site.id);
+        panel.current?.scrollTo(0, 0);
+    }, []);
+
+    const visible = useMemo(
+        () => locations.filter(site => matchesFilters(site, { query, types, districts })),
+        [query, types, districts, locations]
     );
-    const selectLocation = useCallback((loc: Location) => setSelectedId(loc.id), []);
+    const mappedCount = visible.filter(site => site.coordinates).length;
+    const filtered = query !== '' || types.length > 0 || districts.length > 0;
 
-    const filteredLocations = useMemo(
-        () => locations.filter(loc => matchesFilters(loc, { query: searchQuery, types: selectedTypes, districts: selectedRegions })),
-        [searchQuery, selectedTypes, selectedRegions, locations]
-    );
-    const mappedCount = filteredLocations.filter(loc => loc.coordinates).length;
+    const toggleType = (type: string) => setTypes(types.includes(type) ? types.filter(t => t !== type) : [...types, type]);
 
-    const toggleType = (type: string) => {
-        setSelectedTypes(prev =>
-            prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type]
-        );
-    };
-
-    const toggleRegion = (region: string) => {
-        setSelectedRegions(prev =>
-            prev.includes(region) ? prev.filter(r => r !== region) : [...prev, region]
-        );
-    };
-
-    const activeFilterCount = selectedTypes.length + selectedRegions.length;
-
-    const resetFilters = () => {
-        setSelectedTypes([]);
-        setSelectedRegions([]);
-    };
-
-    // Escape closes the topmost thing; the filter panel handles its own.
     useEscapeKey(() => {
-        if (isListOpen) setIsListOpen(false);
-        else if (is3DMode) setIs3DMode(false);
-        else setSelectedId(null);
-    }, !isFilterOpen && (isListOpen || is3DMode || selectedId !== null));
+        if (selectedId !== null) setSelectedId(null);
+        else setIs3D(false);
+    }, selectedId !== null || is3D);
 
     return (
-        <div className="relative w-full h-[100dvh] overflow-hidden bg-white">
+        <div className="h-[100dvh] flex flex-col md:flex-row overflow-hidden">
             <h1 className="sr-only">Map of Khasa Malla historical sites</h1>
 
-            {/* Back Button */}
-            <button
-                onClick={() => navigate('/')}
-                className="absolute top-6 left-6 z-[1000] p-3 glass-overlay rounded-full shadow-lg hover:scale-105 transition-transform pointer-events-auto"
-                aria-label="Back to home"
-            >
-                <ArrowLeft className="w-5 h-5 text-gray-800" />
-            </button>
-
-            <TopSearchBar
-                value={searchQuery}
-                onChange={setSearchQuery}
-                locations={locations}
-                onLocationSelect={selectLocation}
-            />
-
-            <FilterButton
-                onClick={() => setIsFilterOpen(!isFilterOpen)}
-                activeCount={activeFilterCount}
-                className="top-28 right-6 z-[1200]"
-            />
-
-            <FilterPanel
-                isOpen={isFilterOpen}
-                onClose={() => setIsFilterOpen(false)}
-                locations={locations}
-                selectedTypes={selectedTypes}
-                toggleType={toggleType}
-                selectedRegions={selectedRegions}
-                toggleRegion={toggleRegion}
-                onReset={resetFilters}
-                className="top-44 right-6 z-[1200]"
-            />
-
-            <AnimatePresence>
-                {selectedLocation && (
-                    <LocationPopover
-                        key="popover"
-                        location={selectedLocation}
-                        onClose={() => setSelectedId(null)}
-                        on3DView={() => setIs3DMode(true)}
-                    />
+            {/* The map comes first on a phone, on the right on a wide screen */}
+            <div className="relative h-[46dvh] md:h-auto md:flex-1 md:order-last shrink-0 md:shrink">
+                <MapboxCanvas locations={visible} onLocationSelect={select} focusedLocation={selected} />
+                {is3D && (
+                    <div className="absolute inset-0 z-20">
+                        <ErrorBoundary fallback={<Notice3D>The 3D view could not be loaded. The flat map still works.</Notice3D>}>
+                            <Suspense fallback={<Notice3D>Loading the 3D view</Notice3D>}>
+                                <CesiumCanvas locations={visible} onLocationSelect={select} focusedLocation={selected} />
+                            </Suspense>
+                        </ErrorBoundary>
+                    </div>
                 )}
-                {/* The sheet is 85% of the screen, so it steps aside while the 3D view is open. */}
-                {selectedLocation && !is3DMode && (
-                    <MobileBottomSheet
-                        key="sheet"
-                        location={selectedLocation}
-                        onClose={() => setSelectedId(null)}
-                        on3DView={() => setIs3DMode(true)}
-                    />
-                )}
-            </AnimatePresence>
-
-            {/* 3D Mode Overlay */}
-            {is3DMode && (
-                <div className="absolute inset-0 z-[1100]">
-                    <Suspense fallback={<div className="absolute inset-0 bg-gray-900" />}>
-                        <CesiumCanvas
-                            locations={locations}
-                            onLocationSelect={selectLocation}
-                            focusedLocation={selectedLocation}
-                        />
-                    </Suspense>
-                    <button
-                        onClick={() => setIs3DMode(false)}
-                        className="absolute top-6 left-20 z-[1200] px-6 py-2 bg-white/90 backdrop-blur rounded-full shadow-lg font-medium text-black hover:bg-white transition-colors flex items-center gap-2 pointer-events-auto"
-                    >
-                        <ArrowLeft className="w-4 h-4" />
-                        Back to Map
-                    </button>
-                </div>
-            )}
-
-            <div className="absolute inset-0 z-0">
-                <MapboxCanvas
-                    locations={filteredLocations}
-                    onLocationSelect={selectLocation}
-                    focusedLocation={selectedLocation}
-                />
+                <button onClick={() => setIs3D(!is3D)} className="btn absolute z-30 top-3 left-3">
+                    {is3D ? <ArrowLeft className="w-5 h-5" aria-hidden="true" /> : <Mountain className="w-5 h-5" aria-hidden="true" />}
+                    {is3D ? 'Back to flat map' : 'View in 3D'}
+                </button>
             </div>
 
-            {/* Site list: every filtered site, including the ones without coordinates */}
-            {isListOpen && (
-                <section
-                    aria-label="Site list"
-                    className="absolute bottom-24 left-4 right-4 md:left-8 md:right-auto md:w-80 z-[1200] glass-overlay rounded-xl shadow-lg max-h-[50dvh] flex flex-col pointer-events-auto"
-                >
-                    <div className="flex items-center justify-between px-4 py-2 border-b border-black/10">
-                        <h2 className="font-semibold text-sm text-gray-800">
-                            {filteredLocations.length} {filteredLocations.length === 1 ? 'site' : 'sites'}
-                        </h2>
-                        <button onClick={() => setIsListOpen(false)} aria-label="Close site list" className="p-1 rounded-full hover:bg-black/10">
-                            <X className="w-4 h-4 text-gray-700" />
+            <div ref={panel} className="flex-1 md:flex-none md:w-[25rem] min-h-0 overflow-y-auto bg-stone md:border-r border-ink/20">
+                <div className="flex items-center justify-between px-5 py-4 border-b border-line">
+                    <Wordmark />
+                    <Link to="/browse" className="link">Browse</Link>
+                </div>
+
+                {selected ? (
+                    <article className="pb-8">
+                        <button onClick={() => setSelectedId(null)} className="flex items-center gap-2 px-5 min-h-11 font-semibold hover:text-sindoor">
+                            <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to the list
                         </button>
-                    </div>
-                    {filteredLocations.length === 0 ? (
-                        <p className="px-4 py-6 text-sm text-gray-600">No sites match the search and filters.</p>
-                    ) : (
-                        <ul className="overflow-y-auto py-1">
-                            {filteredLocations.map(loc => (
-                                <li key={loc.id}>
+                        <SitePhoto site={selected} className="h-44" />
+                        <div className="px-5 pt-5">
+                            <h2 className="text-3xl">{selected.name}</h2>
+                            <p className="mt-1 text-mute">{selected.type}, {districtLabel(selected.region)}, {selected.country}</p>
+                            {!selected.coordinates && <p className="mt-4 border-l-4 border-sindoor pl-3">No coordinates were recorded, so this site has no marker on the map.</p>}
+                            {[selected.description, selected.documentation].filter(Boolean).map(text => <p key={text} className="mt-4">{text}</p>)}
+                            {selected.source && <p className="mt-4 text-mute text-[15px]">Source: {selected.source}</p>}
+                            <Link to={`/locations/${selected.id}`} className="btn mt-6 w-full">Open the full record</Link>
+                        </div>
+                    </article>
+                ) : (
+                    <>
+                        <div className="p-5 space-y-4 border-b border-line">
+                            <input type="search" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search sites" placeholder="Place, district or type" className="field w-full" />
+                            <select
+                                aria-label="District"
+                                value={districts.length > 1 ? 'several' : districts[0] ?? ''}
+                                onChange={e => setDistricts(e.target.value ? [e.target.value] : [])}
+                                className="field w-full"
+                            >
+                                <option value="">All districts</option>
+                                {districts.length > 1 && <option value="several" disabled>{districts.join(', ')}</option>}
+                                {countBy(locations, site => [site.region]).map(([name, count]) => <option key={name} value={name}>{districtLabel(name)} ({count})</option>)}
+                            </select>
+                            {/* Doubles as the legend: these are the drawings on the markers */}
+                            <div role="group" aria-label="Site types" className="flex flex-wrap gap-1.5">
+                                {countBy(locations, site => site.categories).map(([type, count]) => (
                                     <button
-                                        onClick={() => {
-                                            // the site panel opens where the list is
-                                            setSelectedId(loc.id);
-                                            setIsListOpen(false);
-                                        }}
-                                        className="w-full text-left px-4 py-2 hover:bg-black/5"
+                                        key={type}
+                                        onClick={() => toggleType(type)}
+                                        aria-pressed={types.includes(type)}
+                                        className={`inline-flex items-center gap-1.5 min-h-9 pl-1.5 pr-2.5 text-[15px] border transition-colors ${types.includes(type) ? 'bg-ink border-ink text-white' : 'bg-sheet border-line hover:border-ink'}`}
                                     >
-                                        <span className="block text-sm font-medium text-gray-900 truncate">{loc.name}</span>
-                                        <span className="block text-xs text-gray-600 truncate">
-                                            {loc.entry_no} · {loc.region} · {loc.type}{loc.coordinates ? '' : ' · not on map'}
+                                        <Glyph type={type} className="w-5 h-5" />{type}
+                                        <span className="opacity-70 tabular-nums">{count}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="flex items-center justify-between px-5 min-h-12 text-mute">
+                            <p aria-live="polite">{visible.length} {visible.length === 1 ? 'site' : 'sites'}, {mappedCount} on the map</p>
+                            {filtered && (
+                                <button onClick={() => { setQuery(''); setTypes([]); setDistricts([]); }} className="inline-flex items-center gap-1 min-h-11 font-semibold text-ink hover:text-sindoor">
+                                    <X className="w-4 h-4" aria-hidden="true" /> Clear
+                                </button>
+                            )}
+                        </div>
+                        {visible.length === 0 && <p className="px-5 pb-8">No sites match. Clear the filters or try a shorter search.</p>}
+                        <ul aria-label="Sites" className="pb-6">
+                            {visible.map(site => (
+                                <li key={site.id}>
+                                    <button onClick={() => select(site)} className="w-full flex items-center gap-3 px-5 py-2 text-left leading-tight hover:bg-sheet">
+                                        <Glyph type={site.categories[0]} className="w-8 h-8 shrink-0" />
+                                        <span className="min-w-0">
+                                            <span className="block font-semibold truncate">{site.name}</span>
+                                            <span className="block text-[15px] text-mute truncate">{site.type}, {districtLabel(site.region)}{site.coordinates ? '' : ' (not on map)'}</span>
                                         </span>
                                     </button>
                                 </li>
                             ))}
                         </ul>
-                    )}
-                </section>
-            )}
-
-            {/* Site counter, opens the list */}
-            <button
-                onClick={() => setIsListOpen(!isListOpen)}
-                aria-expanded={isListOpen}
-                className="absolute bottom-8 left-4 md:left-8 z-[1200] glass-overlay px-4 py-2 rounded-lg shadow-lg pointer-events-auto flex items-center gap-2 font-medium text-gray-800 hover:bg-white"
-            >
-                <List className="w-4 h-4" />
-                {filteredLocations.length} {filteredLocations.length === 1 ? 'site' : 'sites'} · {mappedCount} on map
-            </button>
-
-            {/* Legend - Historical Site Types */}
-            <div className={`absolute bottom-24 md:bottom-8 right-8 z-[1200] glass-overlay p-4 rounded-xl shadow-lg max-w-xs pointer-events-auto ${isListOpen ? 'hidden md:block' : ''}`}>
-                <h2 className="font-semibold text-sm mb-2 text-gray-800">Legend</h2>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="flex items-center"><span className="w-3 h-3 rounded-full bg-amber-400 mr-2"></span>Stele</div>
-                    <div className="flex items-center"><span className="w-3 h-3 rounded-full bg-orange-500 mr-2"></span>Pillar</div>
-                    <div className="flex items-center"><span className="w-3 h-3 rounded-full bg-purple-500 mr-2"></span>Deval</div>
-                    <div className="flex items-center"><span className="w-3 h-3 rounded-full bg-lime-500 mr-2"></span>Stupa</div>
-                    <div className="flex items-center"><span className="w-3 h-3 rounded-full bg-red-500 mr-2"></span>Temple</div>
-                    <div className="flex items-center"><span className="w-3 h-3 rounded-full bg-cyan-500 mr-2"></span>Fountain</div>
-                </div>
+                    </>
+                )}
             </div>
         </div>
     );

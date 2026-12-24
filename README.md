@@ -40,7 +40,7 @@ Author, licence and coordinate datum are set in one place, `src/data/project.jso
 entries mark the values the author still has to confirm. The app, `CITATION.cff`,
 `datapackage.json` and the JSON-LD on `/data` all read from it.
 
-No site photographs are published, so the app shows a plain header instead of a picture. To add
+No site photographs are published, so the app shows a line drawing of the site type instead of a picture. To add
 one, put the file in `public/images/sites/` and add it to `IMAGES` in
 `scripts/build-sites-json.py` (with `src`, `alt`, `credit` and `licence`), then run `npm run data`.
 `POSSIBLY_RELATED` in the same script holds the "possibly related" cross-references; the script
@@ -51,6 +51,15 @@ manual review (see `exports/README.md`). It uploads nothing.
 
 If Supabase is configured and reachable, its `historical_sites` table replaces the bundled copy
 at runtime; otherwise the bundled copy is used.
+
+## Design
+
+- Colours and fonts are in `tailwind.config.js`; shared pieces (`btn`, `field`, `link`) in `src/index.css`.
+  Eczar (headings) and Mukta (text) are bundled, and both cover Latin and Devanagari.
+- `src/lib/glyphs.ts` holds one line drawing per site category. The pages, the 2D map markers and the
+  3D view all use it, so a new category needs a drawing and a note there (a test checks this).
+- The relief on the home page and the locator on each record is `public/images/relief-*.webp`, drawn
+  from open elevation data by `scripts/build-relief.mjs`. Its bounds must match `src/lib/relief.ts`.
 
 ## Checks
 
@@ -72,11 +81,11 @@ app still loads and renders as a single-page app.
 ## Routes
 
 - `/` home and search
-- `/map` map, filters, site list, 3D view. The view is linkable:
+- `/map` map, filters, site list, 3D view (Cesium, loaded on first use). The view is linkable:
   `/map?q=<search>&type=<category>&district=<district>&site=<id>` (`type` and `district` may repeat)
 - `/browse` every site as a list, by district or by type (`?by=type`)
 - `/data` downloads, data dictionary, citation
-- `/atlas` statistics
+- `/atlas` numbers: sites by district and type, completeness of the records
 - `/locations/:id` site details (ids look like `site-12`); prints as a clean record
 - `/embed` read-only map for an `<iframe>`, with the same `type` and `district` parameters as `/map`;
   the embed code is on `/data`

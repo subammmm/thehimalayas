@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { siteColor, parseCoordinates, haversineKm, nearestSites, mapUrl, parseMapParams, matchesFilters, markerPositions } from '../src/lib/sites.ts';
+import { parseCoordinates, haversineKm, nearestSites, mapUrl, parseMapParams, matchesFilters, markerPositions } from '../src/lib/sites.ts';
+import { GLYPHS, TYPE_NOTES, glyphPath } from '../src/lib/glyphs.ts';
+import { reliefPosition } from '../src/lib/relief.ts';
 
 const sites = JSON.parse(readFileSync(new URL('../public/data/sites.json', import.meta.url), 'utf8'));
 const near = (actual, expected, tolerance) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`);
@@ -86,9 +88,16 @@ test('markerPositions separates sites recorded at the same point and keeps singl
     assert.equal(positions.has('d'), false);
 });
 
-test('siteColor follows the first category, as the map legend does', () => {
-    const lime = siteColor(site('a', 29, 82, { type: 'Stupa', categories: ['Stupa'] }));
-    assert.equal(siteColor(site('b', 29, 82, { type: 'Stupas / Stele', categories: ['Stupa', 'Stele'] })), lime);
-    assert.notEqual(siteColor(site('c', 29, 82, { type: 'Stele', categories: ['Stele'] })), lime);
-    assert.equal(siteColor(site('d', 29, 82, { type: 'Museum', categories: ['Other'] })), '#6b7280');
+test('every category in the data has its own drawing and note', () => {
+    for (const category of new Set(sites.flatMap(s => s.site_categories))) {
+        assert.ok(GLYPHS[category], category);
+        assert.ok(TYPE_NOTES[category], category);
+    }
+    assert.equal(glyphPath('not a category'), GLYPHS.Other);
+});
+
+test('reliefPosition places every mapped site on the relief image, with north up', () => {
+    for (const s of sites.filter(s => s.latitude != null)) assert.ok(reliefPosition({ lat: s.latitude, lng: s.longitude }), s.id);
+    assert.ok(reliefPosition({ lat: 29.5, lng: 82 }).y < reliefPosition({ lat: 28.8, lng: 82 }).y);
+    assert.equal(reliefPosition({ lat: 27.7, lng: 85.3 }), null); // Kathmandu
 });

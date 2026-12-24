@@ -1,238 +1,133 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Cesium from 'cesium';
 import type { HistoricalSite } from '../../types';
-import { markerPositions, siteColor } from '../../lib/sites';
-
-// Type alias for backward compatibility
-type Location = HistoricalSite;
+import { markerPositions } from '../../lib/sites';
+import { markerSvg } from '../../lib/glyphs';
 
 const CESIUM_TOKEN = import.meta.env.VITE_CESIUM_TOKEN;
 
 if (CESIUM_TOKEN) Cesium.Ion.defaultAccessToken = CESIUM_TOKEN;
 
 interface CesiumCanvasProps {
-    locations: Location[];
-    onLocationSelect: (location: Location) => void;
-    focusedLocation: Location | null;
+    locations: HistoricalSite[];
+    onLocationSelect: (location: HistoricalSite) => void;
+    focusedLocation: HistoricalSite | null;
 }
+
+const svgUrl = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+
+// Stand south of a point and look north across it
+const viewFrom = (lng: number, lat: number, height: number, back: number, pitch: number) => ({
+    destination: Cesium.Cartesian3.fromDegrees(lng, lat - back, height),
+    orientation: { heading: 0, pitch: Cesium.Math.toRadians(pitch), roll: 0 },
+});
 
 export const CesiumCanvas = ({ locations, onLocationSelect, focusedLocation }: CesiumCanvasProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
-    const viewerRef = useRef<Cesium.Viewer | null>(null);
-    const [isLoaded, setIsLoaded] = useState(false);
-    const [error, setError] = useState(CESIUM_TOKEN ? '' : 'No Cesium ion access token is configured (VITE_CESIUM_TOKEN), so terrain and imagery cannot be loaded.');
+    const [viewer, setViewer] = useState<Cesium.Viewer | null>(null);
+    const [error, setError] = useState(CESIUM_TOKEN ? '' : 'No Cesium ion access token is configured (VITE_CESIUM_TOKEN).');
 
-    // Initialize Cesium Viewer
     useEffect(() => {
-        if (!CESIUM_TOKEN || !containerRef.current || viewerRef.current) return;
+        if (!CESIUM_TOKEN || !containerRef.current) return;
 
-        const initCesium = async () => {
-            try {
-                const terrain = Cesium.Terrain.fromWorldTerrain({
-                    requestWaterMask: true,
-                    requestVertexNormals: true
-                });
-                // A rejected token otherwise leaves a black globe with no explanation (ion answers 401)
-                terrain.errorEvent.addEventListener(() => {
-                    setError('Cesium terrain could not be loaded. Check the access token (VITE_CESIUM_TOKEN) and the network connection.');
-                });
+        let instance: Cesium.Viewer;
+        try {
+            const terrain = Cesium.Terrain.fromWorldTerrain({ requestVertexNormals: true });
+            // A rejected token otherwise leaves a black globe with no explanation
+            terrain.errorEvent.addEventListener(() => setError('The terrain service did not answer. Check the internet connection and try again.'));
+            instance = new Cesium.Viewer(containerRef.current, {
+                terrain,
+                baseLayer: Cesium.ImageryLayer.fromWorldImagery({}),
+                baseLayerPicker: false,
+                geocoder: false,
+                homeButton: false,
+                sceneModePicker: false,
+                timeline: false,
+                navigationHelpButton: false,
+                animation: false,
+                fullscreenButton: false,
+                infoBox: false,
+                selectionIndicator: false,
+            });
+        } catch (err) {
+            console.error('Cesium could not start:', err);
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- only known once the viewer is created
+            setError('This browser could not start WebGL, which the 3D view needs. Turning on hardware acceleration usually fixes it.');
+            return;
+        }
 
-                const viewer = new Cesium.Viewer(containerRef.current as HTMLElement, {
-                    terrain,
-                    baseLayerPicker: false,
-                    geocoder: false,
-                    homeButton: false,
-                    sceneModePicker: false,
-                    timeline: false,
-                    navigationHelpButton: false,
-                    animation: false,
-                    fullscreenButton: false,
-                    vrButton: false,
-                    infoBox: true,
-                    selectionIndicator: true,
-                    shadows: true,
-                    skyAtmosphere: new Cesium.SkyAtmosphere()
-                });
+        const { scene, clock, camera } = instance;
+        scene.globe.enableLighting = true;
+        scene.globe.depthTestAgainstTerrain = true;
+        clock.currentTime = Cesium.JulianDate.fromDate(new Date('2024-05-15T04:00:00Z')); // mid-morning in Nepal
+        camera.setView(viewFrom(81.95, 29.15, 32000, 0.75, -22));
 
-                viewerRef.current = viewer;
-
-                // Add base imagery layer asynchronously
-                try {
-                    const imageryProvider = await Cesium.IonImageryProvider.fromAssetId(2); // Bing Maps Aerial
-                    viewer.imageryLayers.addImageryProvider(imageryProvider);
-                } catch (imgError) {
-                    console.warn('⚠️ Failed to load Ion imagery, trying OpenStreetMap fallback:', imgError);
-                    // Fallback to OSM if Ion fails
-                    const osmProvider = new Cesium.OpenStreetMapImageryProvider({
-                        url: 'https://a.tile.openstreetmap.org/'
-                    });
-                    viewer.imageryLayers.addImageryProvider(osmProvider);
-                }
-
-                // Enable lighting and HDR
-                viewer.scene.globe.enableLighting = true;
-                viewer.scene.highDynamicRange = true;
-                viewer.scene.globe.depthTestAgainstTerrain = true;
-                if (viewer.scene.sun) {
-                    viewer.scene.sun.show = true;
-                }
-
-                // Set time to noon for best lighting
-                viewer.clock.currentTime = Cesium.JulianDate.fromDate(new Date('2024-05-15T12:00:00Z'));
-
-                // Position camera CLOSE to Himalayas
-                viewer.camera.setView({
-                    destination: Cesium.Cartesian3.fromDegrees(84.1240, 28.3949, 15000), // 15km altitude (slightly higher)
-                    orientation: {
-                        heading: Cesium.Math.toRadians(0),
-                        pitch: Cesium.Math.toRadians(-20),
-                        roll: 0.0
-                    }
-                });
-
-                setIsLoaded(true);
-
-            } catch (err) {
-                console.error('❌ Cesium error:', err);
-                setError(err instanceof Error ? err.message : 'Failed to initialize Cesium');
-            }
-        };
-
-        initCesium();
-
+        setViewer(instance);
         return () => {
-            if (viewerRef.current) {
-                viewerRef.current.destroy();
-                viewerRef.current = null;
-            }
+            setViewer(null);
+            instance.destroy();
         };
     }, []);
 
-    // Handle external focus (Search/Selection)
     useEffect(() => {
-        if (!viewerRef.current || !isLoaded || !focusedLocation || !focusedLocation.coordinates) return;
+        if (!viewer || !focusedLocation?.coordinates) return;
+        const { lng, lat } = focusedLocation.coordinates;
+        viewer.camera.flyTo({ ...viewFrom(lng, lat, 6500, 0.09, -24), duration: 2.5 });
+    }, [viewer, focusedLocation]);
 
-        const cameraLat = focusedLocation.coordinates.lat - 0.08; // Stand off South
-
-        viewerRef.current.camera.flyTo({
-            destination: Cesium.Cartesian3.fromDegrees(
-                focusedLocation.coordinates.lng,
-                cameraLat,
-                8000
-            ),
-            orientation: {
-                heading: Cesium.Math.toRadians(0), // Look North
-                pitch: Cesium.Math.toRadians(-20), // Slight look down
-                roll: 0.0
-            },
-            duration: 3
-        });
-
-    }, [focusedLocation, isLoaded]);
-
-    // Add location markers
     useEffect(() => {
-        if (!viewerRef.current || !isLoaded || locations.length === 0) return;
+        if (!viewer) return;
 
-        const entities: Cesium.Entity[] = [];
         // Names repeat ("Dullu" is eight different sites), so clicks are resolved by entity
-        const locationByEntity = new Map<Cesium.Entity, Location>();
+        const siteByEntity = new Map<Cesium.Entity, HistoricalSite>();
         const positions = markerPositions(locations);
-
-        locations.forEach(location => {
-            const coords = positions.get(location.id);
-            if (!viewerRef.current || !coords) return;
-
-            const entity = viewerRef.current.entities.add({
-                position: Cesium.Cartesian3.fromDegrees(coords.lng, coords.lat, 0),
-                point: {
-                    pixelSize: 12,
-                    color: Cesium.Color.fromCssColorString(siteColor(location)), // same colours as the 2D map
-                    outlineColor: Cesium.Color.WHITE,
-                    outlineWidth: 2,
-                    heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
+        for (const site of locations) {
+            const at = positions.get(site.id);
+            if (!at) continue;
+            const selected = site.id === focusedLocation?.id;
+            siteByEntity.set(viewer.entities.add({
+                position: Cesium.Cartesian3.fromDegrees(at.lng, at.lat),
+                billboard: {
+                    image: svgUrl(markerSvg(site.categories[0], selected ? { fill: '#C4301C', stroke: '#FFFFFF', size: 44 } : { size: 30 })),
+                    heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+                    disableDepthTestDistance: 60000, // not half buried in the hillside
                 },
                 label: {
-                    text: location.name,
-                    font: '14px sans-serif',
+                    text: site.name,
+                    font: '600 15px Mukta, sans-serif',
                     fillColor: Cesium.Color.WHITE,
-                    outlineColor: Cesium.Color.BLACK,
-                    outlineWidth: 2,
+                    outlineColor: Cesium.Color.fromCssColorString('#14262E'),
+                    outlineWidth: 4,
                     style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-                    verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-                    pixelOffset: new Cesium.Cartesian2(0, -15),
-                    disableDepthTestDistance: Number.POSITIVE_INFINITY,
-                    showBackground: false
+                    pixelOffset: new Cesium.Cartesian2(0, -30),
+                    heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+                    disableDepthTestDistance: 60000,
+                    // From far away the names pile up on each other; the selected one always shows
+                    distanceDisplayCondition: selected ? undefined : new Cesium.DistanceDisplayCondition(0, 6000),
                 },
-                description: `
-                    <div style="padding:10px;">
-                        <h3>${location.name}</h3>
-                        <p><strong>Type:</strong> ${location.type}</p>
-                        <p><strong>District:</strong> ${location.region}</p>
-                        ${location.documentation ? `<p><strong>Notes:</strong> ${location.documentation.substring(0, 200)}...</p>` : ''}
-                    </div>
-                `
-            });
+            }), site);
+        }
 
-            entities.push(entity);
-            locationByEntity.set(entity, location);
-        });
-
-        // Handle selection
-        const handler = new Cesium.ScreenSpaceEventHandler(viewerRef.current.scene.canvas);
+        const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
         handler.setInputAction((click: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
-            const pickedObject = viewerRef.current?.scene.pick(click.position);
-            if (Cesium.defined(pickedObject) && pickedObject.id) {
-                const location = locationByEntity.get(pickedObject.id);
-
-                if (location && location.coordinates && viewerRef.current) {
-                    onLocationSelect(location);
-
-                    const cameraLat = location.coordinates.lat - 0.08;
-
-                    // Fly to location
-                    viewerRef.current.camera.flyTo({
-                        destination: Cesium.Cartesian3.fromDegrees(
-                            location.coordinates.lng,
-                            cameraLat,
-                            8000
-                        ),
-                        orientation: {
-                            heading: Cesium.Math.toRadians(0),
-                            pitch: Cesium.Math.toRadians(-20),
-                            roll: 0.0
-                        },
-                        duration: 2
-                    });
-                }
-            }
+            const site = siteByEntity.get(viewer.scene.pick(click.position)?.id);
+            if (site) onLocationSelect(site);
         }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
         return () => {
             handler.destroy();
-            entities.forEach(e => viewerRef.current?.entities.remove(e));
+            if (!viewer.isDestroyed()) siteByEntity.forEach((_, entity) => viewer.entities.remove(entity));
         };
-    }, [locations, isLoaded, onLocationSelect]);
+    }, [viewer, locations, focusedLocation, onLocationSelect]);
 
     return (
-        <div className="relative w-full h-full">
+        <div className="relative w-full h-full bg-ink">
             <div ref={containerRef} className="absolute inset-0" />
-
-            {!isLoaded && !error && (
-                <div className="absolute inset-0 flex items-center justify-center bg-gray-900 z-10">
-                    <div className="text-center">
-                        <div className="w-16 h-16 border-4 border-gray-700 border-t-white rounded-full animate-spin mx-auto mb-4" />
-                        <p className="text-white font-medium text-lg">Loading 3D Globe...</p>
-                        <p className="text-gray-400 text-sm mt-2">Initializing Cesium Terrain</p>
-                    </div>
-                </div>
-            )}
-
             {error && (
-                <div role="alert" className="absolute inset-0 flex items-center justify-center bg-gray-900 z-10 p-6">
-                    <div className="max-w-sm text-center">
-                        <p className="font-semibold text-white mb-2">The 3D view could not be loaded</p>
-                        <p className="text-sm text-gray-300">{error}</p>
+                <div role="alert" className="absolute inset-0 flex items-center justify-center bg-ink text-white p-6">
+                    <div className="max-w-sm">
+                        <p className="font-display font-semibold text-2xl leading-tight">The 3D view could not be loaded</p>
+                        <p className="mt-2 text-white/80">{error}</p>
                     </div>
                 </div>
             )}
