@@ -39,7 +39,7 @@ const searchText = (site: HistoricalSite) => {
 // Every word of the search has to appear somewhere in the record
 export function matchesFilters(site: HistoricalSite, { query, types, districts }: SiteFilters): boolean {
     const text = searchText(site);
-    return fold(query).split(/[\s,/()]+/).every(word => text.includes(word)) &&
+    return fold(query).split(/[\s,;/()"“”]+/).every(word => text.includes(word)) &&
         (types.length === 0 || site.categories.some(category => types.includes(category))) &&
         (districts.length === 0 || districts.includes(site.region));
 }

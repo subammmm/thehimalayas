@@ -70,8 +70,13 @@ const HimalayanMapPage = () => {
         params.set('site', site.id);
         navigate(`/map?${params}`, open ? { replace: true, state: window.history.state?.usr } : { state: { opened: true } });
     }, [navigate]);
+    const closing = useRef(false); // going back takes a moment, and a second press must not leave the map
     const close = () => {
-        if (state?.opened) navigate(-1);
+        if (closing.current) return;
+        if (state?.opened) {
+            closing.current = true;
+            navigate(-1);
+        }
         else navigate(mapUrl({ query, types, districts }), { replace: true }); // came in on a link to the site
     };
 
@@ -80,6 +85,7 @@ const HimalayanMapPage = () => {
     useEffect(() => {
         const before = shown.current;
         shown.current = selectedId;
+        closing.current = false;
         if (before === selectedId) return;
         if (selectedId) {
             panel.current?.scrollTo(0, 0);
@@ -94,6 +100,8 @@ const HimalayanMapPage = () => {
         () => locations.filter(site => matchesFilters(site, { query, types, districts })).sort((a, b) => Number(!a.coordinates) - Number(!b.coordinates)),
         [query, types, districts, locations]
     );
+    // The open site keeps its marker even when the filters in the link leave it out
+    const drawn = useMemo(() => selected && !visible.includes(selected) ? [...visible, selected] : visible, [visible, selected]);
     const mappedCount = visible.filter(site => site.coordinates).length;
     const filtered = query !== '' || types.length > 0 || districts.length > 0;
 
@@ -189,7 +197,7 @@ const HimalayanMapPage = () => {
             <div className="relative h-[46dvh] md:h-auto md:flex-1 order-first md:order-last shrink-0 md:shrink">
                 {/* Covered by the 3D view, so out of reach of the keyboard then */}
                 <div className="h-full" inert={is3D}>
-                    <MapboxCanvas locations={visible} onLocationSelect={select} focusedLocation={selected} />
+                    <MapboxCanvas locations={drawn} onLocationSelect={select} focusedLocation={selected} />
                 </div>
                 {is3D && (
                     <div className="absolute inset-0 z-20">
@@ -200,7 +208,7 @@ const HimalayanMapPage = () => {
                             </Notice3D>
                         }>
                             <Suspense fallback={<Notice3D>Loading the 3D view</Notice3D>}>
-                                <CesiumCanvas locations={visible} onLocationSelect={select} focusedLocation={selected} />
+                                <CesiumCanvas locations={drawn} onLocationSelect={select} focusedLocation={selected} />
                             </Suspense>
                         </ErrorBoundary>
                     </div>

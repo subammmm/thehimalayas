@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
 // A new page starts at the top, or at the section its address names. On back and forward the
@@ -6,9 +6,13 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 export const ScrollManager = () => {
     const { pathname, hash, key } = useLocation();
     const type = useNavigationType();
+    const previous = useRef<string | null>(null);
 
     useEffect(() => {
-        const opened = type !== 'POP' || key === 'default'; // 'default': the first page of the visit, or an in-page link
+        // The first page of the visit and links within a page also count as POP, with the key 'default'
+        const samePage = previous.current === null || previous.current === pathname;
+        const opened = type !== 'POP' || (key === 'default' && samePage);
+        previous.current = pathname;
         if (!opened) return;
         if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
         else if (type !== 'POP') window.scrollTo(0, 0);
