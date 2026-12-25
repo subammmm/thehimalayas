@@ -78,7 +78,7 @@ const HimalayanMapPage = () => {
     }, selectedId !== null || is3D);
 
     return (
-        <div className="h-[100dvh] flex flex-col md:flex-row overflow-hidden">
+        <main className="h-[100dvh] flex flex-col md:flex-row overflow-hidden">
             <h1 className="sr-only">Map of Khasa Malla historical sites</h1>
 
             {/* The map comes first on a phone, on the right on a wide screen */}
@@ -174,7 +174,7 @@ const HimalayanMapPage = () => {
                     </>
                 )}
             </div>
-        </div>
+        </main>
     );
 };
 

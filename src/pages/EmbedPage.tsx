@@ -19,7 +19,7 @@ const EmbedPage = () => {
     const [selected, setSelected] = useState<Location | null>(null);
 
     return (
-        <div className="relative w-full h-[100dvh] overflow-hidden bg-valley">
+        <main className="relative w-full h-[100dvh] overflow-hidden bg-valley">
             <MapboxCanvas
                 locations={sites}
                 onLocationSelect={setSelected}
@@ -38,7 +38,7 @@ const EmbedPage = () => {
                     {project.datasetTitle}, {project.siteName} atlas
                 </a>
             </p>
-        </div>
+        </main>
     );
 };
 
