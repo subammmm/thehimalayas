@@ -14,7 +14,7 @@
 
 @layer base {
   body {
-    @apply bg-stone text-ink font-sans text-[17px] leading-relaxed antialiased;
+    @apply bg-white text-ink font-sans text-[17px] leading-relaxed antialiased;
   }
 
   h1, h2, h3 {
@@ -48,6 +48,83 @@
 
   .field {
     @apply min-h-11 px-3 bg-white border border-ink/30 text-ink placeholder:text-mute;
+  }
+
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-5 font-semibold bg-turmeric text-ink hover:bg-white transition-colors;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-4 font-semibold border border-white/70 hover:bg-white hover:text-ink transition-colors;
+  }
+
+  /* Focus shows as turmeric on the dark fields */
+  .on-dark :focus-visible {
+    outline-color: theme('colors.turmeric');
+  }
+
+  .site-hills {
+    container-type: size;
+  }
+
+  .site-hills > img, .site-dot {
+    --w: 420cqw;
+    --h: calc(var(--w) / var(--ratio));
+    --left: clamp(100cqw - var(--w), 72cqw - var(--x) * var(--w), 0px);
+    --top: clamp(100cqh - var(--h), 100cqh - 26cqw - var(--y) * var(--h), 0px);
+    position: absolute;
+  }
+
+  .site-hills > img {
+    left: var(--left);
+    top: var(--top);
+    width: var(--w);
+    max-width: none;
+  }
+
+  .site-dot {
+    left: calc(var(--left) + var(--x) * var(--w));
+    top: calc(var(--top) + var(--y) * var(--h));
+    width: 1.25rem;
+    height: 1.25rem;
+    translate: -50% -50%;
+    border: 3px solid white;
+    border-radius: 50%;
+    background: theme('colors.sindoor');
+    box-shadow: 0 0 0 0.75rem rgb(196 48 28 / 0.3);
+  }
+
+  @media (min-width: 768px) {
+    .site-hills > img, .site-dot {
+      --w: 210cqw;
+      --top: clamp(100cqh - var(--h), 50cqh - var(--y) * var(--h), 0px);
+    }
+  }
+
+  /* What was recorded: the monuments stand on terraces, each darker than the one behind */
+  .terraces {
+    @apply grid grid-cols-3 md:grid-cols-6;
+  }
+
+  .terraces a {
+    @apply h-full flex flex-col text-white;
+  }
+
+  .terraces svg {
+    @apply block w-[78%] mx-auto mt-10 md:mt-14 -mb-px transition-transform duration-200 origin-bottom;
+  }
+
+  .terraces a:hover svg {
+    transform: scale(1.06);
+  }
+
+  .terraces a > span {
+    @apply block flex-1 px-2 pt-3 pb-1 text-center leading-tight;
+    background: var(--ground);
+  }
+
+  .terraces a:hover strong {
+    @apply underline decoration-turmeric decoration-[3px] underline-offset-4;
   }
 
   /* The relief image fills its frame like object-fit: cover, but as a box, so that site
@@ -95,4 +172,14 @@
   .mapboxgl-ctrl-top-right .mapboxgl-ctrl-group {
     display: none;
   }
+}
+
+/* Terrace colours: three to a row on a phone, six on wider screens. The air above a terrace is the ground behind it. */
+.terraces li { --ground: #3D7A72; }
+.terraces li:nth-child(n + 4) { --ground: #2C655F; background: #3D7A72; }
+.terraces li:nth-child(n + 7) { --ground: #1D514F; background: #2C655F; }
+.terraces li:nth-child(n + 10) { --ground: #0F3C40; background: #1D514F; }
+@media (min-width: 768px) {
+  .terraces li:nth-child(n) { --ground: #2C655F; background: none; }
+  .terraces li:nth-child(n + 7) { --ground: #0F3C40; background: #2C655F; }
 }
