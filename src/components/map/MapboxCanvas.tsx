@@ -88,6 +88,7 @@ export const MapboxCanvas = ({ locations, onLocationSelect, focusedLocation, fal
             const element = document.createElement('button');
             element.type = 'button';
             element.className = 'cursor-pointer rounded-full';
+            element.setAttribute('role', 'button'); // otherwise Mapbox marks it as an image
             element.setAttribute('aria-label', `${site.name}, ${site.type}, ${site.entry_no}`);
             element.title = site.name;
             element.innerHTML = drawMarker(site, false);

@@ -4,7 +4,7 @@ cff-version: 1.2.0
 message: "If you use this dataset, please cite it as below."
 type: dataset
 title: "Khasa Malla historical sites"
-abstract: "Records of Khasa Malla (12th to 14th century) historical sites across western Nepal, India and Tibet: pillars, steles, devals, temples and inscriptions, transcribed from the project's field documentation."
+abstract: "Records of historical sites linked to the Khasa Malla kingdom (12th to 14th century) in western Nepal, with related sites in India and Tibet, including some later monuments: pillars, steles, devals, temples and inscriptions, condensed from the project's field documentation."
 authors:
   - name: "The Himalayas Project"
 url: "https://thehimalayas.vercel.app/data"

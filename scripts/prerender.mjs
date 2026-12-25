@@ -72,7 +72,7 @@ export function pages(sites, project) {
         {
             path: '/',
             title: `${project.siteName}: a digital atlas of Khasa Malla historical sites`,
-            description: `A digital atlas of ${sites.length} Khasa Malla (12th to 14th century) historical sites across western Nepal, India and Tibet: pillars, steles, devals, temples and inscriptions, with an interactive map and open data.`,
+            description: `A digital atlas of ${sites.length} historical sites linked to the Khasa Malla kingdom (12th to 14th century) in western Nepal, with related sites in India and Tibet: pillars, steles, devals, temples and inscriptions, with an interactive map and open data.`,
             body: `<main><h1>${escapeHtml(project.siteName)}</h1><p>${escapeHtml(project.datasetDescription)} ${summary}</p>${links}</main>`,
         },
         {
@@ -111,7 +111,7 @@ export function pages(sites, project) {
         },
         {
             path: '/about', title: title('About'),
-            description: `About ${project.siteName}, a digital atlas of historical sites of the Khasa Malla kingdom (12th to 14th century) across western Nepal, India and Tibet.`,
+            description: `About ${project.siteName}, a digital atlas of historical sites linked to the Khasa Malla kingdom (12th to 14th century) in western Nepal, with related sites in India and Tibet.`,
             body: `<main><h1>About</h1><p>${escapeHtml(project.datasetDescription)} ${summary}</p>${links}</main>`,
         },
         ...sites.map(site => sitePage(site, project)),

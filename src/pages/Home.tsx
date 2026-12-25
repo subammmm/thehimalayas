@@ -89,7 +89,7 @@ const Home = () => {
                         <p lang="ne" className="font-display font-medium text-2xl text-river">खस मल्ल</p>
                         <h1 className="text-[2.75rem] sm:text-6xl lg:text-7xl mt-1">What the Khasa Malla kingdom left in the hills</h1>
                         <p className="mt-4 text-lg md:text-xl max-w-md">
-                            {locations.length} pillars, temples, stupas and inscriptions from the 12th to 14th century, recorded place by place.
+                            {locations.length} pillars, temples, stupas and inscriptions linked to the kingdom (12th to 14th century) and the centuries after it.
                         </p>
                         <form
                             role="search"
