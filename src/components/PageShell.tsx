@@ -1,18 +1,20 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { ReliefTexture } from './Hills';
 import { usePageTitle } from '../hooks/usePageTitle';
 import project from '../data/project.json';
 
 const NAV = [['Map', '/map'], ['Browse', '/browse'], ['Numbers', '/atlas'], ['Data', '/data'], ['About', '/about']];
 
 export const Wordmark = () => (
-    <Link to="/" className="font-display font-semibold text-xl leading-none whitespace-nowrap hover:text-sindoor">
+    <Link to="/" className="font-display font-semibold text-2xl leading-none whitespace-nowrap hover:underline decoration-turmeric decoration-[3px] underline-offset-8">
         The Himalayas
     </Link>
 );
 
+// White on the dark field that every page opens with.
 export const SiteHeader = ({ className = '' }: { className?: string }) => (
-    <header className={`print:hidden ${className}`}>
+    <header className={`on-dark text-white print:hidden ${className}`}>
         <div className="max-w-6xl mx-auto px-5 md:px-8 py-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
             <Wordmark />
             <nav aria-label="Main" className="flex flex-wrap gap-x-5 md:gap-x-7 font-semibold">
@@ -20,7 +22,7 @@ export const SiteHeader = ({ className = '' }: { className?: string }) => (
                     <NavLink
                         key={to}
                         to={to}
-                        className={({ isActive }) => `py-2 border-b-2 ${isActive ? 'border-sindoor' : 'border-transparent hover:border-ink/40'}`}
+                        className={({ isActive }) => `py-2 border-b-2 ${isActive ? 'border-turmeric' : 'border-transparent hover:border-white/60'}`}
                     >
                         {label}
                     </NavLink>
@@ -31,10 +33,10 @@ export const SiteHeader = ({ className = '' }: { className?: string }) => (
 );
 
 export const SiteFooter = () => (
-    <footer className="bg-ink text-white/80 print:hidden">
+    <footer className="on-dark bg-ink text-white/80 print:hidden">
         <div className="max-w-6xl mx-auto px-5 md:px-8 py-12 grid gap-8 md:grid-cols-[2fr_1fr_1fr]">
             <div>
-                <p className="font-display text-2xl text-white">The Himalayas</p>
+                <p className="font-display font-semibold text-4xl text-white">The Himalayas</p>
                 <p className="mt-2 max-w-sm">A field atlas of Khasa Malla historical sites. The data is free to download.</p>
             </div>
             <ul className="space-y-1">
@@ -52,12 +54,18 @@ export const SiteFooter = () => (
 export const PageShell = ({ title, heading = title, intro, children }: { title: string; heading?: string; intro?: ReactNode; children: ReactNode }) => {
     usePageTitle(title);
     return (
-        <div className="min-h-screen flex flex-col">
-            <SiteHeader />
-            <main className="w-full max-w-6xl mx-auto px-5 md:px-8 pt-10 md:pt-16 pb-24 flex-1">
-                <h1 className="text-5xl md:text-7xl max-w-4xl">{heading}</h1>
-                {intro && <p className="mt-5 text-xl text-mute max-w-2xl">{intro}</p>}
-                <div className="mt-12">{children}</div>
+        <div className="relative min-h-screen flex flex-col">
+            <SiteHeader className="absolute z-20 inset-x-0 top-0" />
+            <main className="flex-1 flex flex-col">
+                <div className="relative isolate bg-deep text-white print:bg-white print:text-ink">
+                    <ReliefTexture />
+                    <div className="h-28 md:h-20" />
+                    <div className="max-w-6xl mx-auto px-5 md:px-8 pt-10 md:pt-16 pb-14 md:pb-20">
+                        <h1 className="text-5xl md:text-7xl max-w-4xl">{heading}</h1>
+                        {intro && <p className="mt-5 text-xl max-w-2xl">{intro}</p>}
+                    </div>
+                </div>
+                <div className="w-full max-w-6xl mx-auto px-5 md:px-8 pt-12 md:pt-16 pb-24">{children}</div>
             </main>
             <SiteFooter />
         </div>

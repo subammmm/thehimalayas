@@ -14,7 +14,7 @@ const Bars = ({ rows, label, icon, href }: { rows: [string, number][]; label: (n
                     <Link to={href(name)} title={`Show on map: ${label(name)}, ${count} ${count === 1 ? 'site' : 'sites'}`} className="group grid grid-cols-[9.5rem_1fr] md:grid-cols-[12rem_1fr] items-center gap-3 min-h-10 leading-tight">
                         <span className="flex items-center gap-2 group-hover:text-sindoor">{icon && <Glyph type={name} className="w-6 h-6 shrink-0" />}{label(name)}</span>
                         <span className="flex items-center gap-2">
-                            <span className="h-4 rounded-r-[4px] bg-river group-hover:bg-sindoor transition-colors" style={{ width: `${count / max * 88}%` }} />
+                            <span className="h-6 rounded-r-[4px] bg-river group-hover:bg-sindoor transition-colors" style={{ width: `${count / max * 88}%` }} />
                             <span className="tabular-nums font-semibold">{count}</span>
                         </span>
                     </Link>
@@ -49,13 +49,13 @@ const StatsDashboard = () => {
                 </section>
             </div>
 
-            <section aria-labelledby="coverage" className="mt-20">
+            <section aria-labelledby="coverage" className="mt-20 bg-stone -mx-5 md:mx-0 px-5 md:px-10 py-10 md:py-12">
                 <h2 id="coverage" className="text-3xl">How complete the records are</h2>
                 <dl className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8">
                     {coverage.map(([label, count]) => (
-                        <div key={label} className="flex flex-col-reverse justify-end border-t-2 border-ink pt-3">
+                        <div key={label} className="flex flex-col-reverse justify-end border-t-4 border-sindoor pt-4">
                             <dt className="text-mute">of {total} {label}</dt>
-                            <dd className="font-display font-semibold text-6xl leading-none">{count}</dd>
+                            <dd className="font-display font-semibold text-7xl md:text-8xl leading-[0.9] text-river">{count}</dd>
                         </div>
                     ))}
                 </dl>

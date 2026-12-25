@@ -60,7 +60,7 @@ const AboutPage = () => {
                     </ol>
                     <h2 className="text-3xl pt-6">The drawings</h2>
                     <p>
-                        No photographs of the sites have been published yet. Until they are, each record shows a line drawing for
+                        No photographs of the sites have been published yet. Until they are, each record shows a drawing of
                         its type of site, not a picture of the site itself.
                     </p>
                     <p>

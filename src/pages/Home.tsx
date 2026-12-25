@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Glyph } from '../components/Glyph';
+import { Monument } from '../components/Monument';
 import { SiteFooter, SiteHeader } from '../components/PageShell';
 import { useLocations } from '../hooks/useLocations';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -30,9 +31,11 @@ const Home = () => {
     const matches = query.trim() ? locations.filter(site => matchesFilters(site, { query, types: [], districts: [] })) : [];
 
     return (
-        <>
-            <div className="md:relative md:h-[max(100svh,680px)] md:max-h-[1100px] bg-valley overflow-hidden flex flex-col">
-                <SiteHeader className="relative z-20" />
+        <div className="relative">
+            <SiteHeader className="absolute z-20 inset-x-0 top-0" />
+            <main>
+            <div className="md:relative md:h-[max(100svh,680px)] md:max-h-[1100px] on-dark bg-deep text-white overflow-hidden flex flex-col">
+                <div className="h-24 md:hidden" />
 
                 <div className="relief-frame relative order-last h-[108vw] md:absolute md:inset-0 md:h-auto overflow-hidden">
                     <div className="relief-sheet">
@@ -44,14 +47,14 @@ const Home = () => {
                             alt="Shaded relief map of western Nepal, from the plains in the south to the high Himalaya"
                             className="absolute inset-0 w-full h-full"
                         />
-                        <div className="hidden md:block absolute inset-0 bg-[radial-gradient(60%_70%_at_12%_85%,#8FB3AEf2_0%,#8FB3AEd9_45%,#8FB3AE00_100%),linear-gradient(#DFE7E4d9,#DFE7E400_12%)]" />
+                        <div className="hidden md:block absolute inset-0 bg-[linear-gradient(90deg,#0F424D_12%,#0F424De0_36%,#0F424D00_66%),linear-gradient(#0F424D_6%,#0F424D00_17%)]" />
                         {PLACES.map(place => {
                             const point = reliefPosition(place)!;
                             return (
                                 <span
                                     key={place.name}
                                     aria-hidden="true"
-                                    className="absolute font-display font-semibold text-lg md:text-xl leading-none -translate-y-1/2 [text-shadow:0_0_6px_#F6F8F7,0_0_6px_#F6F8F7,0_0_3px_#F6F8F7]"
+                                    className="absolute font-display font-semibold text-ink text-lg md:text-2xl leading-none -translate-y-1/2 [text-shadow:0_0_6px_#F6F8F7,0_0_6px_#F6F8F7,0_0_3px_#F6F8F7]"
                                     style={{ top: `${point.y * 100}%`, ...(place.side === 'left' ? { right: `${100 - point.x * 100}%` } : { left: `${point.x * 100}%` }) }}
                                 >
                                     {place.name}
@@ -86,8 +89,8 @@ const Home = () => {
 
                 <div className="relative z-10 md:mt-auto w-full max-w-6xl mx-auto px-5 md:px-8 pt-8 pb-8 md:pb-12 pointer-events-none">
                     <div className="max-w-[34rem] pointer-events-auto">
-                        <p lang="ne" className="font-display font-medium text-2xl text-river">खस मल्ल</p>
-                        <h1 className="text-[2.75rem] sm:text-6xl lg:text-7xl mt-1">What the Khasa Malla kingdom left in the hills</h1>
+                        <p lang="ne" className="font-display font-medium text-3xl text-turmeric">खस मल्ल</p>
+                        <h1 className="text-5xl sm:text-6xl lg:text-[5.25rem] mt-1 !leading-[0.98]">What the Khasa Malla kingdom left in the hills</h1>
                         <p className="mt-4 text-lg md:text-xl max-w-md">
                             {locations.length} pillars, temples, stupas and inscriptions linked to the kingdom (12th to 14th century) and the centuries after it.
                         </p>
@@ -106,11 +109,11 @@ const Home = () => {
                                 onKeyDown={e => { if (e.key === 'Escape') setQuery(''); }}
                                 aria-label="Search by place, district or type"
                                 placeholder="Place, district or type"
-                                className="field flex-1 min-w-0 min-h-[3.25rem] border-ink border-r-0"
+                                className="field flex-1 min-w-0 min-h-[3.25rem] border-white border-r-0"
                             />
-                            <button className="btn min-h-[3.25rem]"><Search className="w-5 h-5" aria-hidden="true" />Search</button>
+                            <button className="btn-gold min-h-[3.25rem]"><Search className="w-5 h-5" aria-hidden="true" />Search</button>
                             {matches.length > 0 && (
-                                <ul className="absolute z-30 left-0 right-0 bottom-full mb-1 md:mb-2 bg-white border border-ink divide-y divide-line shadow-xl">
+                                <ul className="absolute z-30 left-0 right-0 bottom-full mb-1 md:mb-2 text-ink bg-white border border-ink divide-y divide-line shadow-xl">
                                     {matches.slice(0, 5).map(site => (
                                         <li key={site.id}>
                                             <Link to={`/locations/${site.id}`} className="flex items-center gap-3 px-3 py-2 leading-tight hover:bg-stone">
@@ -128,56 +131,63 @@ const Home = () => {
                         <p className="mt-3" aria-live="polite">
                             {query.trim() && matches.length === 0
                                 ? 'Nothing matches that. Try a place such as Dullu or Jumla.'
-                                : <Link to="/map" className="font-semibold underline decoration-2 underline-offset-4 hover:text-sindoor">Open the full map</Link>}
+                                : <Link to="/map" className="font-semibold underline decoration-2 underline-offset-4 hover:text-turmeric">Open the full map</Link>}
                         </p>
                     </div>
                 </div>
             </div>
 
-            <main>
-                <section aria-labelledby="types" className="max-w-6xl mx-auto px-5 md:px-8 py-20 md:py-28">
-                    <h2 id="types" className="text-4xl md:text-5xl">What was recorded</h2>
-                    <p className="mt-4 text-lg text-mute max-w-xl">A site with several features counts under each. Pick a type to see where it is found.</p>
-                    <ul className="mt-10 grid grid-cols-2 md:grid-cols-4 border-t border-l border-line">
+                <section aria-labelledby="types" className="on-dark relative isolate overflow-hidden bg-[linear-gradient(#F7C66B,#F2D9A8_30%,#BFD5CF_62%)]">
+                    <svg viewBox="0 0 1440 420" preserveAspectRatio="none" aria-hidden="true" className="absolute -z-10 inset-x-0 top-24 w-full h-[26rem] md:h-[34rem]">
+                        <path fill="#FBF3E2" d="M0 250 120 150l70 60 130-140 60 70 60-40 120 140 90-70 80 60 160-190 70 90 60-50 130 150 90-80 90 70 110-60v300H0z" />
+                        <path fill="#D9CDB9" d="m320 70 60 70 60-40 120 140 30-20-50 90-90-60-60 40-40-90zM890 40l70 90 60-50 130 150 40-30-60 90-100-70-70 30-40-110z" />
+                        <path fill="#8FB3AE" d="M0 300q160-90 320-40t340-30 330 20 450-50v240H0z" /><path fill="#5E948C" d="M0 350q220-70 460-20t500-20 480-20v150H0z" />
+                    </svg>
+                    <div className="max-w-6xl mx-auto px-5 md:px-8 pt-16 md:pt-20 text-ink">
+                        <h2 id="types" className="text-5xl md:text-6xl">What was recorded</h2>
+                        <p className="mt-3 text-lg md:text-xl max-w-xl">Pick a kind of monument to see where it is found. A site with several counts under each.</p>
+                    </div>
+                    <ul className="terraces mt-6 md:mt-28">
                         {types.map(([name, count]) => (
-                            <li key={name} className="border-r border-b border-line">
-                                <Link
-                                    to={mapUrl({ types: [name] })}
-                                    className="group h-full flex flex-col p-4 md:p-6 hover:bg-sheet"
-                                >
-                                    <Glyph type={name} strokeWidth={0.6} className="w-20 h-20 md:w-28 md:h-28 text-ink group-hover:text-sindoor transition-colors" />
-                                    <span className="mt-5 flex items-baseline justify-between gap-2">
-                                        <span className="font-display font-semibold text-xl md:text-2xl leading-tight">{name}</span>
-                                        <span className="font-display text-xl md:text-2xl tabular-nums text-mute">{count}</span>
+                            <li key={name}>
+                                <Link to={mapUrl({ types: [name] })} title={TYPE_NOTES[name]}>
+                                    <Monument type={name} />
+                                    <span>
+                                        <strong className="block font-display font-semibold text-lg md:text-2xl leading-tight">{name}</strong>
+                                        <span className="block font-display text-2xl md:text-4xl text-turmeric tabular-nums">{count}</span>
                                     </span>
-                                    <span className="mt-1 text-[15px] leading-snug text-mute">{TYPE_NOTES[name]}</span>
                                 </Link>
                             </li>
                         ))}
                     </ul>
+                    <div className="h-10 bg-[#0F3C40]" />
                 </section>
 
-                <section aria-labelledby="start" className="bg-sheet">
-                    <div className="max-w-6xl mx-auto px-5 md:px-8 py-20 md:py-28">
-                        <h2 id="start" className="text-4xl md:text-5xl">Three places to start</h2>
-                        <div className="mt-10 divide-y divide-line border-y border-line">
-                            {START_WITH.map(id => locations.find(site => site.id === id)).filter(site => site !== undefined).map(site => (
-                                <Link key={site.id} to={`/locations/${site.id}`} className="group grid md:grid-cols-[7rem_16rem_1fr] gap-x-8 gap-y-3 py-8 md:py-10">
-                                    <Glyph type={site.categories[0]} strokeWidth={0.7} className="w-20 h-20 group-hover:text-sindoor transition-colors" />
-                                    <span>
-                                        <span className="block font-display font-semibold text-2xl md:text-3xl leading-tight group-hover:text-sindoor">{site.name}</span>
-                                        <span className="block mt-1 text-mute">{site.type}, {districtLabel(site.region)}</span>
-                                    </span>
-                                    <span className="text-lg max-w-2xl">{site.description}</span>
-                                </Link>
-                            ))}
-                        </div>
-                        <Link to="/browse" className="btn mt-10">See all {locations.length} sites</Link>
+                <section aria-labelledby="start" className="pt-20 md:pt-28">
+                    <div className="max-w-6xl mx-auto px-5 md:px-8">
+                        <h2 id="start" className="text-5xl md:text-6xl">Three places to start</h2>
+                        <p className="mt-3 text-lg text-mute">The drawings show a kind of monument, not the sites themselves.</p>
+                    </div>
+                    <div className="on-dark mt-10 md:mt-14 grid md:grid-cols-3">
+                        {START_WITH.map(id => locations.find(site => site.id === id)).filter(site => site !== undefined).map((site, i) => (
+                            <Link key={site.id} to={`/locations/${site.id}`} className={`group flex flex-col ${['bg-sindoor text-white', 'bg-turmeric text-ink', 'bg-river text-white'][i]}`}>
+                                <span className="flex-1 px-6 md:px-10 pt-10 md:pt-14">
+                                    <span className="block font-display font-semibold text-4xl md:text-5xl leading-none group-hover:underline decoration-[3px] underline-offset-8">{site.name}</span>
+                                    <span className="block mt-3 font-semibold">{site.type}, {districtLabel(site.region)}</span>
+                                    <span className="block mt-4 text-lg leading-relaxed">{site.description}</span>
+                                </span>
+                                <Monument type={site.categories[0]} className="w-56 md:w-[62%] mx-auto mt-10 block" />
+                                <span className="block h-6 bg-black/20" />
+                            </Link>
+                        ))}
+                    </div>
+                    <div className="bg-stone text-center px-5 py-16 md:py-20">
+                        <Link to="/browse" className="btn text-lg min-h-14 px-8">See all {locations.length} sites</Link>
                     </div>
                 </section>
             </main>
             <SiteFooter />
-        </>
+        </div>
     );
 };
 

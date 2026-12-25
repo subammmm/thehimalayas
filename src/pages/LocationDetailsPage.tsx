@@ -5,10 +5,11 @@ import { ArrowLeft, ArrowRight, Check, Copy, Printer, Quote, Share2 } from 'luci
 import { useLocations } from '../hooks/useLocations';
 import { CitationModal } from '../components/location/CitationModal';
 import { SitePhoto } from '../components/location/SitePhoto';
-import { Locator } from '../components/Locator';
-import { Glyph } from '../components/Glyph';
+import { ReliefTexture, SiteHills } from '../components/Hills';
+import { Monument } from '../components/Monument';
 import { PageShell, SiteFooter, SiteHeader } from '../components/PageShell';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { reliefPosition } from '../lib/relief';
 import { districtLabel, mapUrl, nearestSites } from '../lib/sites';
 import { datumLabel, siteCitation } from '../lib/citation';
 import project from '../data/project.json';
@@ -25,7 +26,7 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
     <section>
-        <h2 className="text-2xl">{title}</h2>
+        <h2 className="text-3xl">{title}</h2>
         <div className="mt-2 text-lg max-w-[62ch] whitespace-pre-line">{children}</div>
     </section>
 );
@@ -43,6 +44,7 @@ const Record = ({ site, locations }: { site: Location; locations: Location[] }) 
     const related = nearestSites(site, locations, 5);
     const possiblyRelated = locations.filter(other => site.possibly_related.includes(other.entry_no));
 
+    const onRelief = site.coordinates && reliefPosition(site.coordinates);
     const coordinates = site.coordinates && `${site.coordinates.lat.toFixed(6)}, ${site.coordinates.lng.toFixed(6)}`;
 
     const copy = async (what: 'link' | 'coordinates', text: string) => {
@@ -61,29 +63,33 @@ const Record = ({ site, locations }: { site: Location; locations: Location[] }) 
     };
 
     return (
-        <div className="min-h-screen flex flex-col">
+        <div className="relative min-h-screen flex flex-col">
             <CitationModal location={site} isOpen={showCitation} onClose={() => setShowCitation(false)} />
-            <SiteHeader />
+            <SiteHeader className="absolute z-20 inset-x-0 top-0" />
 
-            <main className="w-full max-w-6xl mx-auto px-5 md:px-8 pt-6 md:pt-10 pb-24 flex-1">
-                <p className="hidden print:block text-sm">{project.siteName}: {project.datasetTitle}</p>
-                <header className="grid md:grid-cols-[1fr_20rem] gap-8 md:gap-14 items-end">
-                    <div>
-                        <p className="text-lg text-mute">{site.type}, {districtLabel(site.region)}, {site.country}</p>
+            <main className="flex-1">
+                <p className="hidden print:block text-sm px-5 md:px-8">{project.siteName}: {project.datasetTitle}</p>
+                <header className="on-dark relative isolate overflow-hidden bg-deep text-white print:bg-white print:text-ink">
+                    {onRelief ? <SiteHills site={site} /> : <ReliefTexture />}
+                    <div className={`max-w-6xl mx-auto px-5 md:px-8 pt-32 md:pt-36 md:min-h-[34rem] print:pt-4 print:min-h-0 flex flex-col md:flex-row md:items-end md:justify-between gap-8 ${onRelief ? 'pb-[60vw] md:pb-16 print:pb-0' : ''}`}>
+                    <div className={`md:max-w-[36rem] ${onRelief ? '' : 'md:pb-16'}`}>
+                        <p className="text-lg">{site.type}, {districtLabel(site.region)}, {site.country}</p>
                         <h1 className="text-5xl md:text-7xl mt-2 break-words">{site.name}</h1>
                         <div className="mt-6 flex flex-wrap gap-2 print:hidden">
-                            <Link to={mapUrl({ site: site.id })} className="btn">{site.coordinates ? 'See it on the map' : 'Open the map'}</Link>
-                            <button onClick={() => setShowCitation(true)} className="btn-quiet"><Quote className="w-4 h-4" aria-hidden="true" />Cite</button>
-                            <button onClick={share} className="btn-quiet">
+                            <Link to={mapUrl({ site: site.id })} className="btn-gold">{site.coordinates ? 'See it on the map' : 'Open the map'}</Link>
+                            <button onClick={() => setShowCitation(true)} className="btn-ghost"><Quote className="w-4 h-4" aria-hidden="true" />Cite</button>
+                            <button onClick={share} className="btn-ghost">
                                 {copied === 'link' ? <Check className="w-4 h-4" aria-hidden="true" /> : <Share2 className="w-4 h-4" aria-hidden="true" />}
                                 <span aria-live="polite">{copied === 'link' ? 'Link copied' : 'Share'}</span>
                             </button>
-                            <button onClick={() => window.print()} className="btn-quiet"><Printer className="w-4 h-4" aria-hidden="true" />Print</button>
+                            <button onClick={() => window.print()} className="btn-ghost"><Printer className="w-4 h-4" aria-hidden="true" />Print</button>
                         </div>
                     </div>
-                    <SitePhoto site={site} className="h-56 md:h-72 print:hidden" />
+                    {!onRelief && <Monument type={site.categories[0]} className="w-52 md:w-80 shrink-0 self-end md:self-auto print:hidden" />}
+                    </div>
                 </header>
 
+                <div className="max-w-6xl mx-auto px-5 md:px-8 pb-24">
                 <div className="mt-12 md:mt-16 grid md:grid-cols-[1fr_20rem] gap-12 md:gap-14">
                     <div className="space-y-10">
                         {site.description && <Section title="Description">{site.description}</Section>}
@@ -106,7 +112,8 @@ const Record = ({ site, locations }: { site: Location; locations: Location[] }) 
                     </div>
 
                     <aside>
-                        <Locator site={site} className="mb-4 print:hidden" />
+                        {(onRelief || site.images.length > 0) && <SitePhoto site={site} className="h-72 mb-6 print:hidden" />}
+                        {site.images.length === 0 && <p className="mb-6 text-sm text-mute print:hidden">The drawing shows this kind of monument, not the site itself.</p>}
                         <dl className="divide-y divide-line border-y border-line">
                             <Fact label="Entry">{site.entry_no}</Fact>
                             <Fact label="District">{districtLabel(site.region)}</Fact>
@@ -139,7 +146,7 @@ const Record = ({ site, locations }: { site: Location; locations: Location[] }) 
                             {related.map(({ site: other, km }) => (
                                 <li key={other.id}>
                                     <Link to={`/locations/${other.id}`} className="flex items-center gap-4 py-3 leading-tight hover:text-sindoor">
-                                        <Glyph type={other.categories[0]} className="w-9 h-9 shrink-0" />
+                                        <Monument type={other.categories[0]} className="w-11 shrink-0" />
                                         <span className="min-w-0 flex-1">
                                             <span className="block font-semibold text-lg truncate">{other.name}</span>
                                             <span className="block text-mute truncate">{other.type}</span>
@@ -162,6 +169,7 @@ const Record = ({ site, locations }: { site: Location; locations: Location[] }) 
                     <p>{siteCitation(site)}</p>
                     <p className="mt-2">Licence: {project.licence}.</p>
                 </footer>
+                </div>
             </main>
             <SiteFooter />
         </div>

@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { Glyph } from '../components/Glyph';
+import { Monument } from '../components/Monument';
 import { PageShell } from '../components/PageShell';
 import { useLocations } from '../hooks/useLocations';
 import { countBy, districtLabel, mapUrl } from '../lib/sites';
@@ -24,7 +24,7 @@ const BrowsePage = () => {
                         {(['district', 'type'] as const).map(by => {
                             const on = byType === (by === 'type');
                             return (
-                                <button key={by} onClick={() => setParams(by === 'type' ? { by } : {}, { replace: true })} aria-pressed={on} className={`min-h-11 font-semibold ${on ? 'bg-ink text-white' : 'hover:bg-sheet'}`}>
+                                <button key={by} onClick={() => setParams(by === 'type' ? { by } : {}, { replace: true })} aria-pressed={on} className={`min-h-11 font-semibold ${on ? 'bg-ink text-white' : 'hover:bg-stone'}`}>
                                     {by === 'type' ? 'Type' : 'District'}
                                 </button>
                             );
@@ -50,7 +50,7 @@ const BrowsePage = () => {
                                 {locations.filter(site => byType ? site.categories.includes(group) : site.region === group).map(site => (
                                     <li key={site.id} className="border-b border-line">
                                         <Link to={`/locations/${site.id}`} className="flex items-center gap-3 py-3 leading-tight hover:text-sindoor">
-                                            <Glyph type={byType ? group : site.categories[0]} className="w-9 h-9 shrink-0" />
+                                            <Monument type={byType ? group : site.categories[0]} className="w-11 shrink-0" />
                                             <span className="min-w-0">
                                                 <span className="block font-semibold text-lg">{site.name}</span>
                                                 <span className="block text-[15px] text-mute">{byType ? districtLabel(site.region) : site.type}{site.coordinates ? '' : ' (no coordinates)'}</span>
