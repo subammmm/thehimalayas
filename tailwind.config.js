@@ -1,30 +1,23 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
+      // Taken from the relief drawing on the home page, plus the vermilion powder
+      // (sindoor) that worshippers put on the stones.
       colors: {
-        // Custom colors if needed, though we will use standard tailwind palette primarily
+        stone: '#DFE7E4',
+        sheet: '#F6F8F7',
+        ink: '#14262E',
+        mute: '#465C65',
+        line: '#B4C4C0',
+        valley: '#8FB3AE',
+        river: '#175A66',
+        sindoor: '#C4301C',
       },
       fontFamily: {
-        // Use default sans or add custom if requested. Using defaults for now.
-      },
-      animation: {
-        'fade-in': 'fadeIn 1s ease-out forwards',
-        'slide-up': 'slideUp 1s ease-out forwards',
-      },
-      keyframes: {
-        fadeIn: {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
-        },
-        slideUp: {
-          '0%': { transform: 'translateY(20px)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
-        },
+        display: ['Eczar', 'Georgia', 'serif'],
+        sans: ['Mukta', 'system-ui', 'sans-serif'],
       },
     },
   },

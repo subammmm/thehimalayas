@@ -19,20 +19,20 @@ const EmbedPage = () => {
     const [selected, setSelected] = useState<Location | null>(null);
 
     return (
-        <div className="relative w-full h-[100dvh] overflow-hidden bg-white">
+        <div className="relative w-full h-[100dvh] overflow-hidden bg-valley">
             <MapboxCanvas
                 locations={sites}
                 onLocationSelect={setSelected}
-                focusedLocation={null}
+                focusedLocation={selected}
                 fallbackHint="Open the atlas for the list of sites."
             />
-            <p className="absolute top-2 left-2 right-14 glass-overlay rounded-lg px-3 py-2 text-xs text-gray-800 flex flex-wrap justify-between gap-x-4 gap-y-1">
+            <p className="absolute top-2 left-2 right-14 bg-sheet px-3 py-2 text-sm leading-snug shadow flex flex-wrap justify-between gap-x-4 gap-y-1">
                 {selected ? (
                     <a href={`/locations/${selected.id}`} target="_blank" rel="noopener" className="font-semibold underline">
-                        {selected.name} · {selected.entry_no} · {selected.type}
+                        {selected.name}, {selected.type}
                     </a>
                 ) : (
-                    <span>{sites.length} {sites.length === 1 ? 'site' : 'sites'} · select a marker for its record</span>
+                    <span>{sites.length} {sites.length === 1 ? 'site' : 'sites'} on this map. Select a marker for its record.</span>
                 )}
                 <a href={mapUrl(filters)} target="_blank" rel="noopener" className="underline">
                     {project.datasetTitle}, {project.siteName} atlas

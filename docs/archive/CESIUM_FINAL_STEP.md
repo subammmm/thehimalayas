@@ -13,7 +13,7 @@
 **Add this:**
 ```
 Key: VITE_CESIUM_TOKEN
-Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJlYWE1OWUxNy1mMWZiLTQzYjYtYTQ0OS1kMWFjYmFkNjc5YzciLCJpZCI6NTc3MzMsImlhdCI6MTYyNzg0NTE4Mn0.XcKpgANiY19MC4bdFUXMVEBToBmqS8kuYpUlxJHYZxk
+Value: <your-token>
 Environment: All (Production, Preview, Development)
 ```
 

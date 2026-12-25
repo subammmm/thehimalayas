@@ -15,7 +15,7 @@
 
 ### Step 2: Get Token
 1. After login, you'll see your **Default Public Token**
-2. Copy it (starts with `pk.eyJ1...`)
+2. Copy it (starts with `<your-mapbox-token>`)
 
 ### Step 3: Add to Project
 ```bash

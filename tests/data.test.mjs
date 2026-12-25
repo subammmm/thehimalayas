@@ -5,8 +5,9 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url)); // not .pathname, which breaks when the folder name has a space
 const read = file => JSON.parse(readFileSync(join(root, file), 'utf8'));
 const sites = read('public/data/sites.json');
 const validate = dir => spawnSync('python3', ['scripts/validate-data.py', dir], { cwd: root, encoding: 'utf8' });

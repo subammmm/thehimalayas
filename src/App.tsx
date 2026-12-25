@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { usePageTitle } from './hooks/usePageTitle';
+import { PageShell } from './components/PageShell';
 
 // Lazy load pages for better performance
 const Home = lazy(() => import('./pages/Home'));
@@ -13,27 +13,13 @@ const DataPage = lazy(() => import('./pages/DataPage'));
 const BrowsePage = lazy(() => import('./pages/BrowsePage'));
 const EmbedPage = lazy(() => import('./pages/EmbedPage'));
 
-// Loading fallback component
-const PageLoader = () => (
-  <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 to-black">
-    <div className="text-center">
-      <div className="w-16 h-16 border-4 border-white/20 border-t-white rounded-full animate-spin mx-auto mb-4" />
-      <p className="text-white/60 font-medium">Loading...</p>
-    </div>
-  </div>
-);
+const PageLoader = () => <p className="min-h-screen flex items-center justify-center text-mute" role="status">Loading</p>;
 
-const NotFound = () => {
-  usePageTitle('Page not found');
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 to-black">
-      <div className="text-center">
-        <h1 className="text-2xl font-bold text-white mb-2">Page not found</h1>
-        <Link to="/" className="text-amber-400 hover:underline">Return home</Link>
-      </div>
-    </div>
-  );
-};
+const NotFound = () => (
+  <PageShell title="Page not found" intro="The address may have changed. Every site in the atlas is on the browse page.">
+    <Link to="/browse" className="btn">Browse the sites</Link>
+  </PageShell>
+);
 
 function App() {
   return (

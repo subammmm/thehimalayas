@@ -29,7 +29,7 @@ git push -u origin main
 3. **Import** your `himalayas-research` repository
 4. **Add Environment Variable:**
    - Key: `VITE_MAPBOX_TOKEN`
-   - Value: `pk.eyJ1Ijoic3ViYW0iLCJhIjoiY21pc3hkempxMDQydDNmcjRqbWxnb2ZpcyJ9.oUeMsJwQ7N9BNa3WnK2csw`
+   - Value: `<your-mapbox-token>`
 5. **Click Deploy**
 
 **Done!** You'll get a live URL like: `https://himalayas-research.vercel.app`

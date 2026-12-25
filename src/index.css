@@ -1,79 +1,96 @@
+@import '@fontsource/eczar/latin-500.css';
+@import '@fontsource/eczar/latin-600.css';
+@import '@fontsource/eczar/latin-ext-500.css';
+@import '@fontsource/eczar/latin-ext-600.css';
+@import '@fontsource/eczar/devanagari-500.css';
+@import '@fontsource/mukta/latin-400.css';
+@import '@fontsource/mukta/latin-600.css';
+@import '@fontsource/mukta/latin-ext-400.css';
+@import '@fontsource/mukta/latin-ext-600.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer utilities {
-  .glass-overlay-dark {
-    @apply backdrop-blur-md bg-black/60 border border-white/10 shadow-xl;
+@layer base {
+  body {
+    @apply bg-stone text-ink font-sans text-[17px] leading-relaxed antialiased;
   }
 
-  .glass-overlay {
-    @apply backdrop-blur-lg bg-white/80 border border-white/20 shadow-lg;
+  h1, h2, h3 {
+    @apply font-display font-semibold leading-[1.1] tracking-[-0.01em];
+    text-wrap: balance;
   }
 
-  .glass-panel {
-    @apply backdrop-blur-md bg-white/70 border border-white/30 shadow-2xl;
+  :focus-visible {
+    outline: 3px solid theme('colors.sindoor');
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: theme('colors.sindoor');
+    color: white;
   }
 }
 
-/* Visible keyboard focus everywhere, including map markers */
-:focus-visible {
-  outline: 3px solid #f59e0b;
-  outline-offset: 2px;
+@layer components {
+  .link {
+    @apply text-river underline decoration-line decoration-2 underline-offset-4 hover:text-sindoor hover:decoration-sindoor;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-5 font-semibold bg-ink text-white hover:bg-sindoor transition-colors;
+  }
+
+  .btn-quiet {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-4 font-semibold border border-ink/30 hover:border-ink hover:bg-ink hover:text-white transition-colors;
+  }
+
+  .field {
+    @apply min-h-11 px-3 bg-white border border-ink/30 text-ink placeholder:text-mute;
+  }
+
+  /* The relief image fills its frame like object-fit: cover, but as a box, so that site
+     markers placed inside it by percentage stay on the right hills at every size. */
+  .relief-frame {
+    container-type: size;
+  }
+
+  .relief-sheet {
+    position: absolute;
+    aspect-ratio: 2400 / 1643;
+    width: max(100cqw, 100cqh * 1.4608);
+    right: 0;
+    top: 0;
+  }
+
+  /* Phones: closer in, on the part of the hills where the sites are */
+  @media (max-width: 767px) {
+    .relief-sheet {
+      width: 250cqw;
+      right: -19cqw;
+      top: -22cqw;
+    }
+  }
 }
 
-body {
-  margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  overflow-x: hidden;
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
-/* Custom scrollbar for better aesthetics */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #888;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #555;
-}
-
-/* Custom scrollbar for dark backgrounds (search results) */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 3px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.3);
-  border-radius: 3px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.5);
-}
-/* Printing a site record (/locations/:id): keep the panel tints */
+/* Printing a site record (/locations/:id) */
 @media print {
   body {
+    background: white;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 }
 
-/* On a phone the map's zoom and compass buttons sat on top of the search bar; pinch and
-   two-finger rotate do the same job there. */
+/* On a phone pinch and two-finger rotate do the job of the zoom and compass buttons */
 @media (max-width: 767px) {
   .mapboxgl-ctrl-top-right .mapboxgl-ctrl-group {
     display: none;

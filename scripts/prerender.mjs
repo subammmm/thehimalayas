@@ -33,7 +33,7 @@ export function renderPage(template, siteUrl, { path, title, description, body, 
     html = set(html, /(<meta property="og:url" content=")[^"]*(")/, url);
     for (const key of ['property="og:title"', 'name="twitter:title"']) html = set(html, new RegExp(`(<meta ${key} content=")[^"]*(")`), title);
     for (const key of ['property="og:description"', 'name="twitter:description"']) html = set(html, new RegExp(`(<meta ${key} content=")[^"]*(")`), description);
-    // Open the connection to the host this page fetches from first (hero image or map tiles)
+    // Open the connection to the host this page fetches from first (map tiles)
     if (preconnect) html = html.replace('</head>', () => `  <link rel="preconnect" href="${escapeHtml(preconnect)}" crossorigin />\n  </head>`);
     if (jsonLd) {
         // "<" is escaped so no text in the data can close the script element
@@ -63,14 +63,14 @@ export function sitePage(site, project) {
 export function pages(sites, project) {
     const mapped = sites.filter(s => s.latitude != null).length;
     const title = name => `${name} | ${project.siteName}`;
-    const links = '<p><a href="/browse">Browse all sites</a> · <a href="/map">Map</a> · <a href="/atlas">Atlas</a> · <a href="/data">Data</a> · <a href="/about">About</a></p>';
+    const links = '<p><a href="/browse">Browse all sites</a> · <a href="/map">Map</a> · <a href="/atlas">Numbers</a> · <a href="/data">Data</a> · <a href="/about">About</a></p>';
     const count = values => Object.entries(values.reduce((counts, v) => ({ ...counts, [v]: (counts[v] ?? 0) + 1 }), {}))
         .sort((a, b) => b[1] - a[1]).map(([name, n]) => `<li>${escapeHtml(name)}: ${n}</li>`).join('');
     const summary = `${sites.length} Khasa Malla historical sites, ${mapped} with coordinates.`;
     const files = [['sites.geojson', 'application/geo+json'], ['sites.csv', 'text/csv'], ['sites.json', 'application/json']];
     return [
         {
-            path: '/', preconnect: 'https://images.unsplash.com',
+            path: '/',
             title: `${project.siteName}: a digital atlas of Khasa Malla historical sites`,
             description: `A digital atlas of ${sites.length} Khasa Malla (12th to 14th century) historical sites across western Nepal, India and Tibet: pillars, steles, devals, temples and inscriptions, with an interactive map and open data.`,
             body: `<main><h1>${escapeHtml(project.siteName)}</h1><p>${escapeHtml(project.datasetDescription)} ${summary}</p>${links}</main>`,
@@ -86,9 +86,9 @@ export function pages(sites, project) {
             body: `<main><h1>Browse</h1><ul>${sites.map(s => `<li><a href="/locations/${s.id}">${escapeHtml(s.location)}</a> (${escapeHtml(`${s.entry_no}, ${s.site_type}, ${s.district}`)})</li>`).join('')}</ul></main>`,
         },
         {
-            path: '/atlas', title: title('Atlas'),
+            path: '/atlas', title: title('Numbers'),
             description: `Statistics for the ${sites.length} Khasa Malla historical sites in the atlas: counts by district, by type and by research phase.`,
-            body: `<main><h1>Atlas</h1><p>${summary}</p><h2>By district</h2><ul>${count(sites.map(s => s.district))}</ul><h2>By type</h2><ul>${count(sites.flatMap(s => s.site_categories))}</ul></main>`,
+            body: `<main><h1>Numbers</h1><p>${summary}</p><h2>By district</h2><ul>${count(sites.map(s => s.district))}</ul><h2>By type</h2><ul>${count(sites.flatMap(s => s.site_categories))}</ul></main>`,
         },
         {
             path: '/data', title: title('Data'),
@@ -110,7 +110,7 @@ export function pages(sites, project) {
             },
         },
         {
-            path: '/about', title: title('About'), preconnect: 'https://images.unsplash.com',
+            path: '/about', title: title('About'),
             description: `About ${project.siteName}, a digital atlas of historical sites of the Khasa Malla kingdom (12th to 14th century) across western Nepal, India and Tibet.`,
             body: `<main><h1>About</h1><p>${escapeHtml(project.datasetDescription)} ${summary}</p>${links}</main>`,
         },

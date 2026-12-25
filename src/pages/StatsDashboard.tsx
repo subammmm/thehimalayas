@@ -1,246 +1,67 @@
-import { motion } from 'framer-motion';
-import { ArrowLeft, BarChart2, MapPin, Mountain, Globe, TrendingUp, Layers } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { Glyph } from '../components/Glyph';
+import { PageShell } from '../components/PageShell';
 import { useLocations } from '../hooks/useLocations';
-import { usePageTitle } from '../hooks/usePageTitle';
-import { countBy } from '../lib/sites';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
+import { countBy, districtLabel, mapUrl } from '../lib/sites';
 
-// Recharts measures its container after the first render and warns about the default
-// -1 x -1 size until then; start from a real size instead.
-const CHART_INITIAL_SIZE = { width: 300, height: 300 };
-
-// Define types for tooltip props
-interface TooltipPayload {
-    value: number;
-    dataKey: string;
-}
-
-interface CustomTooltipProps {
-    active?: boolean;
-    payload?: TooltipPayload[];
-    label?: string;
-}
-
-// Move CustomTooltip outside render to prevent re-creation on each render
-const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
-    if (active && payload && payload.length) {
-        return (
-            <div className="bg-black/90 border border-white/20 p-3 rounded-xl shadow-2xl backdrop-blur-md">
-                <p className="text-white font-medium text-sm">{label}</p>
-                <p className="text-emerald-400 text-xs font-bold mt-1">
-                    {payload[0].value.toLocaleString()} sites
-                </p>
-            </div>
-        );
-    }
-    return null;
+// One measure per chart, so one colour; every bar carries its label and value as text.
+const Bars = ({ rows, label, icon, href }: { rows: [string, number][]; label: (name: string) => string; icon?: boolean; href: (name: string) => string }) => {
+    const max = Math.max(...rows.map(([, count]) => count));
+    return (
+        <ul className="mt-6">
+            {rows.map(([name, count]) => (
+                <li key={name}>
+                    <Link to={href(name)} title={`Show on map: ${label(name)}, ${count} ${count === 1 ? 'site' : 'sites'}`} className="group grid grid-cols-[9.5rem_1fr] md:grid-cols-[12rem_1fr] items-center gap-3 min-h-10 leading-tight">
+                        <span className="flex items-center gap-2 group-hover:text-sindoor">{icon && <Glyph type={name} className="w-6 h-6 shrink-0" />}{label(name)}</span>
+                        <span className="flex items-center gap-2">
+                            <span className="h-4 rounded-r-[4px] bg-river group-hover:bg-sindoor transition-colors" style={{ width: `${count / max * 88}%` }} />
+                            <span className="tabular-nums font-semibold">{count}</span>
+                        </span>
+                    </Link>
+                </li>
+            ))}
+        </ul>
+    );
 };
 
-export default function StatsDashboard() {
-    const navigate = useNavigate();
+const StatsDashboard = () => {
     const { locations } = useLocations();
-    usePageTitle('Atlas');
-
-    // Data Processing
-    const totalLocations = locations.length;
-    const mappedLocations = locations.filter(l => l.coordinates).length;
-    const regions = new Set(locations.map(l => l.region)).size;
-
-    const regionCounts = locations.reduce((acc, curr) => {
-        if (curr.region) acc[curr.region] = (acc[curr.region] || 0) + 1;
-        return acc;
-    }, {} as Record<string, number>);
-
-    const regionData = Object.entries(regionCounts)
-        .map(([name, value]) => ({ name, value }))
-        .sort((a, b) => b.value - a.value);
-
-    // Normalised categories, so "Pillar" and "Pillars" are one row. A site with several
-    // features ("Deval / Fountain") counts under each.
-    const typeData = countBy(locations, site => site.categories).map(([name, value]) => ({ name, value }));
-
-    // Aesthetics
-    const COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444', '#ec4899', '#06b6d4', '#6366f1'];
-    const CARD_STYLE = "bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-6 hover:bg-white/10 transition-colors duration-300";
+    const total = locations.length;
+    const coverage: [string, number][] = [
+        ['were visited in person, with a date', locations.filter(site => site.visit_date).length],
+        ['have coordinates and appear on the map', locations.filter(site => site.coordinates).length],
+        ['name the source they draw on', locations.filter(site => site.source).length],
+        ['have a published photograph', locations.filter(site => site.images.length > 0).length],
+    ];
 
     return (
-        <div className="min-h-screen bg-[#050505] text-white selection:bg-amber-500/30">
-            {/* Background Gradients */}
-            <div className="fixed inset-0 z-0 pointer-events-none">
-                <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-900/20 rounded-full blur-[120px]" />
-                <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-emerald-900/10 rounded-full blur-[120px]" />
+        <PageShell title="Numbers" heading="The atlas in numbers" intro="Where the sites are, what they are, and how complete the records are. Select a bar to see those sites on the map.">
+            <div className="grid lg:grid-cols-2 gap-16">
+                <section aria-labelledby="by-district">
+                    <h2 id="by-district" className="text-3xl">Sites by district</h2>
+                    <p className="mt-2 text-mute">Tibet, Uttarakhand and Bihar are regions outside Nepal.</p>
+                    <Bars rows={countBy(locations, site => [site.region])} label={districtLabel} href={name => mapUrl({ districts: [name] })} />
+                </section>
+                <section aria-labelledby="by-type">
+                    <h2 id="by-type" className="text-3xl">Sites by type</h2>
+                    <p className="mt-2 text-mute">A site with several features counts under each type.</p>
+                    <Bars rows={countBy(locations, site => site.categories)} label={name => name} icon href={name => mapUrl({ types: [name] })} />
+                </section>
             </div>
 
-            <div className="relative z-10 max-w-7xl mx-auto px-6 py-8">
-                {/* Header */}
-                <motion.div
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12"
-                >
-                    <div className="space-y-2">
-                        <button
-                            onClick={() => navigate('/')}
-                            className="flex items-center gap-2 text-white/50 hover:text-white transition-colors text-sm font-medium mb-2 group"
-                        >
-                            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                            Return Home
-                        </button>
-                        <h1 className="text-4xl md:text-6xl font-display font-bold tracking-tight bg-gradient-to-r from-white via-white to-white/50 bg-clip-text text-transparent">
-                            Himalayan Atlas
-                        </h1>
-                        <p className="text-white/60 max-w-lg text-lg font-light">
-                            Khasa Malla historical sites by district and site type.
-                        </p>
-                    </div>
-
-                </motion.div>
-
-                {/* Key Metrics Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                    {[
-                        { label: 'Total Sites', value: totalLocations, icon: MapPin, color: 'text-blue-400' },
-                        { label: 'With Coordinates', value: mappedLocations, icon: TrendingUp, color: 'text-emerald-400' },
-                        { label: 'Districts Covered', value: regions, icon: Globe, color: 'text-purple-400' },
-                        { label: 'Site Types', value: typeData.length, icon: Layers, color: 'text-amber-400' },
-                    ].map((stat, i) => (
-                        <motion.div
-                            key={stat.label}
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: i * 0.1 }}
-                            className={CARD_STYLE}
-                        >
-                            <div className="flex items-center justify-between mb-4">
-                                <stat.icon className={`w-5 h-5 ${stat.color} opacity-80`} />
-                            </div>
-                            <div className="text-2xl md:text-4xl font-bold font-display">{stat.value}</div>
-                            <div className="text-xs text-white/40 font-medium uppercase tracking-wider mt-1">{stat.label}</div>
-                        </motion.div>
+            <section aria-labelledby="coverage" className="mt-20">
+                <h2 id="coverage" className="text-3xl">How complete the records are</h2>
+                <dl className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8">
+                    {coverage.map(([label, count]) => (
+                        <div key={label} className="flex flex-col-reverse justify-end border-t-2 border-ink pt-3">
+                            <dt className="text-mute">of {total} {label}</dt>
+                            <dd className="font-display font-semibold text-6xl leading-none">{count}</dd>
+                        </div>
                     ))}
-                </div>
-
-                {/* Charts Section */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {/* Sites per district */}
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: 0.4 }}
-                        className={`${CARD_STYLE} lg:col-span-2 min-h-[400px]`}
-                    >
-                        <div className="flex items-center justify-between mb-8">
-                            <div>
-                                <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                                    <Mountain className="w-5 h-5 text-emerald-400" />
-                                    Sites by District
-                                </h3>
-                                <p className="text-sm text-white/40">Number of recorded sites in each district</p>
-                            </div>
-                        </div>
-                        <div className="h-[300px] w-full">
-                            <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL_SIZE}>
-                                <BarChart data={regionData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
-                                    <XAxis
-                                        dataKey="name"
-                                        axisLine={false}
-                                        tickLine={false}
-                                        tick={{ fill: '#71717a', fontSize: 12 }}
-                                        dy={10}
-                                    />
-                                    <YAxis
-                                        axisLine={false}
-                                        tickLine={false}
-                                        tick={{ fill: '#71717a', fontSize: 12 }}
-                                    />
-                                    <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
-                                    <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={60}>
-                                        {regionData.map((_entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={index === 0 ? '#10b981' : '#3b82f6'} fillOpacity={0.9} />
-                                        ))}
-                                    </Bar>
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </motion.div>
-
-                    {/* Regional Distribution */}
-                    <motion.div
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.5 }}
-                        className={CARD_STYLE}
-                    >
-                        <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                            <Globe className="w-5 h-5 text-blue-400" />
-                            District Share
-                        </h3>
-                        <div className="h-[300px]">
-                            <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL_SIZE}>
-                                <PieChart>
-                                    <Pie
-                                        data={regionData}
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius={60}
-                                        outerRadius={100}
-                                        paddingAngle={5}
-                                        dataKey="value"
-                                        stroke="none"
-                                    >
-                                        {regionData.map((_entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip content={<CustomTooltip />} />
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </div>
-                        <div className="flex flex-wrap gap-3 justify-center mt-4">
-                            {regionData.slice(0, 5).map((entry, index) => (
-                                <div key={entry.name} className="flex items-center gap-2 text-xs text-white/60">
-                                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
-                                    {entry.name}
-                                </div>
-                            ))}
-                        </div>
-                    </motion.div>
-
-                    {/* Site Types */}
-                    <motion.div
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.6 }}
-                        className={CARD_STYLE}
-                    >
-                        <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                            <BarChart2 className="w-5 h-5 text-purple-400" />
-                            Site Types
-                        </h3>
-                        <p className="text-sm text-white/40 mb-6">A site with several features is counted under each type.</p>
-                        <div className="space-y-4">
-                            {typeData.map((item, index) => (
-                                <div key={item.name} className="group">
-                                    <div className="flex justify-between text-sm mb-1">
-                                        <span className="text-white/70 group-hover:text-white transition-colors">{item.name}</span>
-                                        <span className="font-mono text-emerald-400">{item.value}</span>
-                                    </div>
-                                    <div className="h-2 bg-white/5 rounded-full overflow-hidden">
-                                        <motion.div
-                                            initial={{ width: 0 }}
-                                            animate={{ width: `${(item.value / totalLocations) * 100}%` }}
-                                            transition={{ duration: 1, delay: 0.8 + index * 0.1 }}
-                                            className="h-full rounded-full"
-                                            style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                                        />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </motion.div>
-                </div>
-            </div>
-        </div>
+                </dl>
+            </section>
+        </PageShell>
     );
-}
+};
+
+export default StatsDashboard;

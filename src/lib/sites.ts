@@ -79,27 +79,8 @@ export function nearestSites(site: HistoricalSite, sites: HistoricalSite[], coun
         .slice(0, count);
 }
 
-// Marker colour, from the site's first category so that a "Stupas / Stele" is a stupa, as in the
-// legend. Also used for the header of a site without a photograph.
-export function siteColor(site: HistoricalSite): string {
-    const t = (site.categories[0] ?? site.type).toLowerCase();
-    if (t.includes('stele')) return '#fbbf24'; // amber
-    if (t.includes('pillar')) return '#f97316'; // orange
-    if (t.includes('deval')) return '#a855f7'; // purple
-    if (t.includes('stupa')) return '#84cc16'; // lime
-    if (t.includes('temple')) return '#ef4444'; // red
-    if (t.includes('fountain')) return '#06b6d4'; // cyan
-    if (t.includes('fort')) return '#92400e'; // brown
-    if (t.includes('palace')) return '#dc2626'; // crimson
-    if (t.includes('inscription')) return '#eab308'; // yellow
-    if (t.includes('monastery') || t.includes('vihara')) return '#d946ef'; // fuchsia
-    if (t.includes('remains')) return '#bc6c25'; // tan
-    if (t.includes('museum')) return '#0ea5e9'; // sky
-    if (t.includes('mounds')) return '#d97706'; // amber
-    if (t.includes('sculpture')) return '#f97316'; // coral
-    if (t.includes('pavilion')) return '#8b5cf6'; // violet
-    return '#6b7280'; // gray
-}
+// Some records give no district; the data says "N/A".
+export const districtLabel = (district: string) => district === 'N/A' ? 'District not recorded' : district;
 
 // Where to draw each mapped site. Sites recorded at exactly the same point are spread on a
 // ~15 m circle so every marker can be clicked; the stored coordinates are not changed.

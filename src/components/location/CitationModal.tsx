@@ -1,8 +1,6 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Copy, Download, BookOpen } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Copy, Download, X } from 'lucide-react';
 import type { Location } from '../../types';
-import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { datumLabel, siteBibtex, siteCitation } from '../../lib/citation';
 import project from '../../data/project.json';
 
@@ -13,114 +11,50 @@ interface CitationModalProps {
 }
 
 export const CitationModal = ({ location, isOpen, onClose }: CitationModalProps) => {
-    const [copied, setCopied] = useState<'apa' | 'bibtex' | null>(null);
-    useEscapeKey(onClose, isOpen);
+    const dialog = useRef<HTMLDialogElement>(null);
+    const [copied, setCopied] = useState('');
 
-    const citations = { apa: siteCitation(location), bibtex: siteBibtex(location) };
+    // The native dialog brings focus trapping and Escape with it
+    useEffect(() => {
+        if (isOpen) dialog.current?.showModal();
+        else dialog.current?.close();
+    }, [isOpen]);
 
-    const handleCopy = async (type: 'apa' | 'bibtex') => {
-        await navigator.clipboard.writeText(citations[type]);
-        setCopied(type);
-        setTimeout(() => setCopied(null), 2000);
+    const copy = async (label: string, text: string) => {
+        await navigator.clipboard.writeText(text);
+        setCopied(label);
+        setTimeout(() => setCopied(''), 2000);
     };
 
-    const handleDownloadJson = () => {
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(location, null, 2));
-        const downloadAnchorNode = document.createElement('a');
-        downloadAnchorNode.setAttribute("href", dataStr);
-        downloadAnchorNode.setAttribute("download", `${location.name.toLowerCase().replace(/\s+/g, '_')}_data.json`);
-        document.body.appendChild(downloadAnchorNode);
-        downloadAnchorNode.click();
-        downloadAnchorNode.remove();
-    };
+    const json = `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(location, null, 2))}`;
 
     return (
-        <AnimatePresence>
-            {isOpen && (
-                <>
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={onClose}
-                        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1500]"
-                    />
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="Cite this site"
-                        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-3xl p-5 md:p-8 z-[1510] w-[90vw] max-w-2xl max-h-[90dvh] overflow-y-auto shadow-2xl"
-                    >
-                        <div className="flex justify-between items-center mb-6">
-                            <h2 className="text-2xl font-bold flex items-center gap-2">
-                                <BookOpen className="w-6 h-6 text-amber-500" />
-                                Cite This Site
-                            </h2>
-                            <button onClick={onClose} aria-label="Close" className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                                <X className="w-5 h-5" />
+        <dialog
+            ref={dialog}
+            onClose={onClose}
+            onClick={e => { if (e.target === dialog.current) onClose(); }}
+            aria-label="Cite this site"
+            className="w-[min(42rem,calc(100vw-2rem))] max-h-[90dvh] bg-sheet text-ink p-0 backdrop:bg-ink/60"
+        >
+            <div className="p-5 md:p-8">
+                <div className="flex justify-between items-start">
+                    <h2 className="text-3xl">Cite this site</h2>
+                    <button onClick={onClose} aria-label="Close" className="w-11 h-11 -mt-2 -mr-2 flex items-center justify-center hover:text-sindoor"><X className="w-6 h-6" /></button>
+                </div>
+                {[['Text', siteCitation(location)], ['BibTeX', siteBibtex(location)]].map(([label, text]) => (
+                    <div key={label} className="mt-5">
+                        <div className="flex justify-between items-center">
+                            <h3 className="text-xl">{label}</h3>
+                            <button onClick={() => copy(label, text)} className="link inline-flex items-center gap-1.5 min-h-11">
+                                <Copy className="w-4 h-4" aria-hidden="true" /><span aria-live="polite">{copied === label ? 'Copied' : 'Copy'}</span>
                             </button>
                         </div>
-
-                        <div className="space-y-6">
-                            {/* APA Style */}
-                            <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-                                <div className="flex justify-between items-center mb-2">
-                                    <span className="text-xs font-bold text-gray-500 uppercase">APA Format</span>
-                                    <button
-                                        onClick={() => handleCopy('apa')}
-                                        className="flex items-center gap-1 text-sm text-blue-600 font-medium hover:text-blue-700"
-                                    >
-                                        {copied === 'apa' ? 'Copied!' : <><Copy className="w-4 h-4" /> Copy</>}
-                                    </button>
-                                </div>
-                                <p className="font-mono text-sm text-gray-800 break-words leading-relaxed select-all">
-                                    {citations.apa}
-                                </p>
-                            </div>
-
-                            {/* BibTeX Style */}
-                            <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-                                <div className="flex justify-between items-center mb-2">
-                                    <span className="text-xs font-bold text-gray-500 uppercase">BibTeX</span>
-                                    <button
-                                        onClick={() => handleCopy('bibtex')}
-                                        className="flex items-center gap-1 text-sm text-blue-600 font-medium hover:text-blue-700"
-                                    >
-                                        {copied === 'bibtex' ? 'Copied!' : <><Copy className="w-4 h-4" /> Copy</>}
-                                    </button>
-                                </div>
-                                <pre className="font-mono text-xs text-gray-800 overflow-x-auto p-2 bg-white rounded-lg border border-gray-200">
-                                    {citations.bibtex}
-                                </pre>
-                            </div>
-
-                            <p className="text-sm text-gray-600">
-                                Licence: {project.licence}. Coordinates: {datumLabel}.
-                            </p>
-
-                            <hr />
-
-                            {/* Download Data */}
-                            <div className="flex justify-between items-center">
-                                <div>
-                                    <h3 className="font-bold text-gray-900">Export Raw Data</h3>
-                                    <p className="text-sm text-gray-500">Download this site's record as JSON.</p>
-                                </div>
-                                <button
-                                    onClick={handleDownloadJson}
-                                    className="flex items-center gap-2 px-5 py-2.5 bg-black text-white rounded-xl hover:bg-gray-800 transition-colors font-medium"
-                                >
-                                    <Download className="w-4 h-4" />
-                                    Download JSON
-                                </button>
-                            </div>
-                        </div>
-                    </motion.div>
-                </>
-            )}
-        </AnimatePresence>
+                        <p className={`bg-white border border-line p-3 select-all whitespace-pre-wrap [overflow-wrap:anywhere] ${label === 'BibTeX' ? 'font-mono text-sm' : ''}`}>{text}</p>
+                    </div>
+                ))}
+                <p className="mt-5 text-mute text-[15px]">Licence: {project.licence}. Coordinates: {datumLabel}.</p>
+                <a href={json} download={`${location.id}.json`} className="btn mt-5"><Download className="w-4 h-4" aria-hidden="true" />Download this record (JSON)</a>
+            </div>
+        </dialog>
     );
 };
