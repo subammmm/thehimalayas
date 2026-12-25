@@ -106,5 +106,3 @@ export interface HistoricalSite {
 
 // Backward compatibility
 export type Location = HistoricalSite;
-export type LocationType = SiteType | string;
-export type Region = District;

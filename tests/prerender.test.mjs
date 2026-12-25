@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pages, renderPage, sitePage, truncate } from '../scripts/prerender.mjs';
+import { hiddenPages, pages, renderPage, sitePage, truncate } from '../scripts/prerender.mjs';
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const project = JSON.parse(read('src/data/project.json'));
@@ -33,6 +33,15 @@ test('every prerendered page has a unique path and title, and a description that
     assert.equal(new Set(all.map(p => p.path)).size, all.length);
     assert.equal(new Set(all.map(p => p.title)).size, all.length);
     for (const page of all) assert.ok(page.description.length > 20 && page.description.length <= 300, page.path);
+});
+
+test('the embed and the not-found page have their own title and stay out of search engines', () => {
+    for (const page of hiddenPages(project)) {
+        const html = renderPage(template, project.siteUrl, page);
+        assert.ok(html.includes(`<title>${page.title}</title>`));
+        assert.match(html, /<meta name="robots" content="noindex"/);
+        assert.doesNotMatch(html, /rel="canonical"/);
+    }
 });
 
 test('the data page carries schema.org Dataset JSON-LD without claiming a licence', () => {

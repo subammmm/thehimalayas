@@ -14,7 +14,7 @@ const EmbedPage = () => {
     const { search } = useLocation();
     const { locations } = useLocations();
     // Memoised: a new array would make MapboxCanvas rebuild every marker on each selection
-    const filters = useMemo(() => parseMapParams(search), [search]);
+    const filters = useMemo(() => parseMapParams(search, locations), [search, locations]);
     const sites = useMemo(() => locations.filter(site => site.coordinates && matchesFilters(site, filters)), [locations, filters]);
     const [selected, setSelected] = useState<Location | null>(null);
 

@@ -3,7 +3,7 @@
 // Crawlers and link previews do not run the app, so every page gets its own <title>,
 // description, canonical and Open Graph tags, plus a <noscript> summary of its content.
 // The app itself is untouched: it still mounts with createRoot and renders as before.
-// On Vercel, files on disk are served before the SPA rewrite in vercel.json applies.
+// Vercel serves these files as they are, and dist/404.html with status 404 for any other address.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +20,7 @@ export function truncate(text, max = 200) {
 }
 
 // Fill the built index.html for one route. `body` is trusted HTML built from escaped values.
-export function renderPage(template, siteUrl, { path, title, description, body, jsonLd, preconnect }) {
+export function renderPage(template, siteUrl, { path, title, description, body, jsonLd, preconnect, noindex }) {
     const url = siteUrl + path;
     const set = (html, pattern, value) => {
         if (!pattern.test(html)) throw new Error(`prerender: ${pattern} not found in dist/index.html`);
@@ -33,6 +33,7 @@ export function renderPage(template, siteUrl, { path, title, description, body, 
     html = set(html, /(<meta property="og:url" content=")[^"]*(")/, url);
     for (const key of ['property="og:title"', 'name="twitter:title"']) html = set(html, new RegExp(`(<meta ${key} content=")[^"]*(")`), title);
     for (const key of ['property="og:description"', 'name="twitter:description"']) html = set(html, new RegExp(`(<meta ${key} content=")[^"]*(")`), description);
+    if (noindex) html = html.replace(/<link rel="canonical"[^>]*>/, '<meta name="robots" content="noindex" />');
     // Open the connection to the host this page fetches from first (map tiles)
     if (preconnect) html = html.replace('</head>', () => `  <link rel="preconnect" href="${escapeHtml(preconnect)}" crossorigin />\n  </head>`);
     if (jsonLd) {
@@ -43,16 +44,19 @@ export function renderPage(template, siteUrl, { path, title, description, body, 
     return html.replace('<div id="root"></div>', () => `<div id="root"></div>\n    <noscript>\n${body}\n    </noscript>`);
 }
 
+const placeLabel = place => place === 'N/A' ? 'Place not recorded' : place; // as in src/lib/sites.ts
+
 export function sitePage(site, project) {
+    const place = placeLabel(site.location);
     const where = [site.district !== 'N/A' && site.district, site.country].filter(Boolean).join(', ');
     const text = site.description ?? site.documentation ?? '';
     const row = (label, value) => value == null || value === '' ? '' : `<dt>${label}</dt><dd>${escapeHtml(value)}</dd>`;
     return {
         path: `/locations/${site.id}`,
-        title: `${site.location} (${site.entry_no}) | ${project.siteName}`,
-        description: truncate(`${site.site_type} at ${site.location}, ${where} (${site.entry_no}). ${text}`.trim()),
-        body: `<main><h1>${escapeHtml(site.location)}</h1><dl>${[
-            row('Entry', site.entry_no), row('Type', site.site_type), row('District', site.district), row('Country', site.country),
+        title: `${place} (${site.entry_no}) | ${project.siteName}`,
+        description: truncate(`${site.site_type}${site.location === 'N/A' ? '' : ` at ${place}`}, ${where} (${site.entry_no}). ${text}`.trim()),
+        body: `<main><h1>${escapeHtml(place)}</h1><dl>${[
+            row('Entry', site.entry_no), row('Type', site.site_type), row('District', site.district === 'N/A' ? 'Not recorded' : site.district), row('Country', site.country),
             row('Coordinates', site.latitude == null ? 'Not recorded' : `${site.latitude}, ${site.longitude}`),
             row('Visited', site.visit_date), row('Description', site.description), row('Field documentation', site.documentation),
             row('Source', site.source), row('Possibly related to', site.possibly_related.join(', ')),
@@ -83,12 +87,12 @@ export function pages(sites, project) {
         {
             path: '/browse', title: title('Browse'),
             description: `All ${sites.length} Khasa Malla historical sites as a list, grouped by district or by type, including those without coordinates.`,
-            body: `<main><h1>Browse</h1><ul>${sites.map(s => `<li><a href="/locations/${s.id}">${escapeHtml(s.location)}</a> (${escapeHtml(`${s.entry_no}, ${s.site_type}, ${s.district}`)})</li>`).join('')}</ul></main>`,
+            body: `<main><h1>Browse</h1><ul>${sites.map(s => `<li><a href="/locations/${s.id}">${escapeHtml(placeLabel(s.location))}</a> (${escapeHtml([s.entry_no, s.site_type, s.district === 'N/A' ? 'district not recorded' : s.district].join(', '))})</li>`).join('')}</ul></main>`,
         },
         {
             path: '/atlas', title: title('Numbers'),
-            description: `Statistics for the ${sites.length} Khasa Malla historical sites in the atlas: counts by district, by type and by research phase.`,
-            body: `<main><h1>Numbers</h1><p>${summary}</p><h2>By district</h2><ul>${count(sites.map(s => s.district))}</ul><h2>By type</h2><ul>${count(sites.flatMap(s => s.site_categories))}</ul></main>`,
+            description: `Statistics for the ${sites.length} Khasa Malla historical sites in the atlas: counts by district and by type, and how complete the records are.`,
+            body: `<main><h1>Numbers</h1><p>${summary}</p><h2>By district</h2><ul>${count(sites.map(s => s.district === 'N/A' ? 'District not recorded' : s.district))}</ul><h2>By type</h2><ul>${count(sites.flatMap(s => s.site_categories))}</ul></main>`,
         },
         {
             path: '/data', title: title('Data'),
@@ -118,13 +122,29 @@ export function pages(sites, project) {
     ];
 }
 
+// Pages that search engines should leave out
+export function hiddenPages(project) {
+    return [
+        {
+            path: '/embed', title: `Map embed | ${project.siteName}`, noindex: true, preconnect: 'https://api.mapbox.com',
+            description: `A read-only map of the ${project.datasetTitle}, for use on other websites.`,
+            body: '<main><h1>Map</h1><p>The map needs JavaScript. <a href="/browse">Browse the sites as a list</a>.</p></main>',
+        },
+        {
+            path: '/404.html', title: `Page not found | ${project.siteName}`, noindex: true,
+            description: 'No page has this address. Every site in the atlas is on the browse page.',
+            body: '<main><h1>Page not found</h1><p><a href="/browse">Browse the sites</a></p></main>',
+        },
+    ];
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const project = readJson('src/data/project.json');
     const template = readFileSync(join(root, 'dist/index.html'), 'utf8');
     if (template.includes('<noscript>')) throw new Error('prerender: dist/index.html is already prerendered; run vite build first');
-    const all = pages(readJson('public/data/sites.json'), project);
+    const all = [...pages(readJson('public/data/sites.json'), project), ...hiddenPages(project)];
     for (const page of all) {
-        const file = join(root, 'dist', page.path, 'index.html');
+        const file = join(root, 'dist', page.path.endsWith('.html') ? page.path : join(page.path, 'index.html'));
         mkdirSync(dirname(file), { recursive: true });
         writeFileSync(file, renderPage(template, project.siteUrl, page));
     }

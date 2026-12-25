@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import type { HistoricalSite } from '../types';
-import { parseCoordinates } from '../lib/sites';
+import { parseCoordinates, placeLabel } from '../lib/sites';
 import type { DbHistoricalSite } from '../types/database.types';
 import bundledSites from '../data/sites.json';
 
@@ -34,7 +34,7 @@ function transformDbSite(row: DbHistoricalSite): HistoricalSite {
         created_at: row.created_at,
 
         // Compatibility aliases for map components
-        name: row.location,           // Map uses 'name' for labels
+        name: placeLabel(row.location), // Map uses 'name' for labels
         type: row.site_type,          // Map uses 'type' for colors
         region: row.district || 'N/A' // Map uses 'region' for grouping
     };

@@ -92,3 +92,10 @@ const DRAWINGS: Record<string, ReactNode> = {
 export const Monument = ({ type, className = '' }: { type: string | undefined; className?: string }) => (
     <svg viewBox="0 0 120 150" className={className} aria-hidden="true" focusable="false">{DRAWINGS[type ?? 'Other'] ?? DRAWINGS.Other}</svg>
 );
+
+// A drawing at list size. The tile keeps the white monuments visible on a white page.
+export const MonumentTile = ({ type, className = 'w-14 h-14' }: { type: string | undefined; className?: string }) => (
+    <span className={`shrink-0 flex items-end justify-center bg-valley ${className}`}>
+        <Monument type={type} className="h-[88%]" />
+    </span>
+);
