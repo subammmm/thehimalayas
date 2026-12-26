@@ -40,10 +40,11 @@ Author, licence and coordinate datum are set in one place, `src/data/project.jso
 entries mark the values the author still has to confirm. The app, `CITATION.cff`,
 `datapackage.json` and the JSON-LD on `/data` all read from it.
 
-No site photographs are published, so the app shows a drawing of the site type instead of a picture. To add
-one, put the file in `public/images/sites/` and add it to `IMAGES` in
-`scripts/build-sites-json.py` (with `src`, `alt`, `credit` and `licence`), then run `npm run data`.
-`POSSIBLY_RELATED` in the same script holds the "possibly related" cross-references; the script
+A few sites have photographs, all from Wikimedia Commons under CC BY-SA; the rest show a drawing of the
+site type. To add one, put the file in `public/images/sites/` and describe it in
+`scripts/site-photos.json`, then run `npm run data`. The photographer, licence and link to the original
+are required and shown under the photo.
+`POSSIBLY_RELATED` in `scripts/build-sites-json.py` holds the "possibly related" cross-references; the script
 also prints candidate duplicates (same place name and type within 50 m) for the author to review.
 
 `python3 scripts/export-wikimedia.py` writes draft Wikidata and Commons exports to `exports/` for

@@ -20,7 +20,19 @@
   "latitude": null,
   "longitude": null,
   "possibly_related": [],
-  "images": []
+  "images": [
+   {
+    "src": "/images/sites/ndd-1-1.webp",
+    "alt": "A tall stone stele with a stupa carved at the top above lines of inscription",
+    "caption": "The Dullu stele, 2013",
+    "credit": "Rameshti",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:%E0%A4%95%E0%A4%BF%E0%A4%B0%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%96%E0%A4%AE%E0%A5%8D%E0%A4%AC.jpg",
+    "width": 500,
+    "height": 375
+   }
+  ]
  },
  {
   "id": "site-2",
@@ -67,7 +79,41 @@
   "latitude": null,
   "longitude": null,
   "possibly_related": [],
-  "images": []
+  "images": [
+   {
+    "src": "/images/sites/ndd-3-1.webp",
+    "alt": "A tall carved stone temple with a curved spire and steps up to its door",
+    "caption": "The rebuilt temple, 2022",
+    "credit": "Gaurav Dhwaj Khadka",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Kakre_Bihar_Temple.jpg",
+    "width": 960,
+    "height": 1280
+   },
+   {
+    "src": "/images/sites/ndd-3-2.webp",
+    "alt": "Carved stone panel of a seated Buddha under an arch",
+    "caption": "Buddha relief in the temple wall, 2025",
+    "credit": "Gr8lujah",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Monuments_of_Kakrebihar.jpg",
+    "width": 853,
+    "height": 1280
+   },
+   {
+    "src": "/images/sites/ndd-3-3.webp",
+    "alt": "Carved temple stones lying among plants on the forest floor",
+    "caption": "Fallen stones around the vihara, 2016",
+    "credit": "Janak Poudel",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Kakrebihar_3.jpg",
+    "width": 1280,
+    "height": 960
+   }
+  ]
  },
  {
   "id": "site-4",
@@ -228,7 +274,30 @@
   "latitude": 28.851791,
   "longitude": 81.608254,
   "possibly_related": [],
-  "images": []
+  "images": [
+   {
+    "src": "/images/sites/ndd-10-1.webp",
+    "alt": "A stone water spout house beside a road, with a dark doorway and a name board",
+    "caption": "Patharnauli from the road, 2021",
+    "credit": "Freakanil 2",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:%E0%A4%AA%E0%A4%BE%E0%A4%A5%E0%A4%BE%E0%A4%B0%E0%A4%A8%E0%A4%BE%E0%A4%89%E0%A4%B2%E0%A5%80.jpg",
+    "width": 1280,
+    "height": 606
+   },
+   {
+    "src": "/images/sites/ndd-10-2.webp",
+    "alt": "Lines of Devanagari inscription, painted green, on the stone above the doorway",
+    "caption": "The inscription above the entrance, 2021",
+    "credit": "Freakanil 2",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:%E0%A4%AA%E0%A4%BE%E0%A4%A5%E0%A4%BE%E0%A4%B0%E0%A4%A8%E0%A4%BE%E0%A4%89%E0%A4%B2%E0%A5%80_%E0%A4%B2%E0%A5%87%E0%A4%96.jpg",
+    "width": 1280,
+    "height": 606
+   }
+  ]
  },
  {
   "id": "site-11",
@@ -321,7 +390,30 @@
   "latitude": null,
   "longitude": null,
   "possibly_related": [],
-  "images": []
+  "images": [
+   {
+    "src": "/images/sites/ndd-14-1.webp",
+    "alt": "Dark stone relief of a seated Buddha touching the earth",
+    "caption": "The Buddha relief, 2013",
+    "credit": "Rameshti",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A5%82%E0%A4%95%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%A5%E0%A4%A8.jpg",
+    "width": 640,
+    "height": 480
+   },
+   {
+    "src": "/images/sites/ndd-14-2.webp",
+    "alt": "An open-air shrine under a tree, with bells hanging from a frame and upright stones",
+    "caption": "The open-air shrine, 2013",
+    "credit": "Rameshti",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:%E0%A4%AA%E0%A4%BE%E0%A4%A6%E0%A5%81%E0%A4%95%E0%A4%BE%E0%A4%AE.jpg",
+    "width": 640,
+    "height": 480
+   }
+  ]
  },
  {
   "id": "site-15",
@@ -574,7 +666,19 @@
   "latitude": null,
   "longitude": null,
   "possibly_related": [],
-  "images": []
+  "images": [
+   {
+    "src": "/images/sites/ndd-25-1.webp",
+    "alt": "A monastery hall with a tiled roof, and a tall prayer-flag pole in the courtyard",
+    "caption": "The monastery courtyard, 2014. The manuscript itself is not shown.",
+    "credit": "Gerd Eichmann",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Shalu-06-Kloster-Vorhof-2014-gje.jpg",
+    "width": 1280,
+    "height": 853
+   }
+  ]
  },
  {
   "id": "site-26",
@@ -827,7 +931,19 @@
   "latitude": null,
   "longitude": null,
   "possibly_related": [],
-  "images": []
+  "images": [
+   {
+    "src": "/images/sites/ndd-36-1.webp",
+    "alt": "A terraced hilltop with buildings, seen from the air above a wide valley",
+    "caption": "The hilltop in 2023. The buildings standing there are later.",
+    "credit": "Prakash Gopali85",
+    "licence": "CC BY-SA 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:%E0%A4%95%E0%A4%BE%E0%A4%B8%E0%A5%8D%E0%A4%95%E0%A5%80%E0%A4%95%E0%A5%8B%E0%A4%9F_%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%BE%E0%A4%9A%E0%A5%80%E0%A4%A8_%E0%A4%A6%E0%A4%B0%E0%A4%AC%E0%A4%BE%E0%A4%B0_Kaskikot.jpg",
+    "width": 1280,
+    "height": 853
+   }
+  ]
  },
  {
   "id": "site-37",
@@ -1128,7 +1244,19 @@
   "latitude": null,
   "longitude": null,
   "possibly_related": [],
-  "images": []
+  "images": [
+   {
+    "src": "/images/sites/ndd-49-1.webp",
+    "alt": "A small temple with a two-tier roof overgrown with grass",
+    "caption": "Dhuleshwor temple, 2013",
+    "credit": "Rameshti",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Duleswar.jpg",
+    "width": 500,
+    "height": 375
+   }
+  ]
  },
  {
   "id": "site-50",
@@ -1405,7 +1533,19 @@
   "latitude": 28.842097,
   "longitude": 81.71041,
   "possibly_related": [],
-  "images": []
+  "images": [
+   {
+    "src": "/images/sites/ndd-61-1.webp",
+    "alt": "Four short carved stone pillars in front of a doorway",
+    "caption": "The four pillars, 2013",
+    "credit": "Rameshti",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:%E0%A4%9A%E0%A5%8C%E0%A4%96%E0%A4%AE%E0%A5%8D%E0%A4%AC%E0%A4%BE.jpg",
+    "width": 500,
+    "height": 375
+   }
+  ]
  },
  {
   "id": "site-62",
@@ -1544,7 +1684,19 @@
   "latitude": 28.86175,
   "longitude": 81.723333,
   "possibly_related": [],
-  "images": []
+  "images": [
+   {
+    "src": "/images/sites/ndd-67-1.webp",
+    "alt": "A row of small stone shrines of different heights on a grassy slope",
+    "caption": "The devals at Bhurti, 2014",
+    "credit": "Bharat Bandhu Thapa",
+    "licence": "CC BY-SA 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Bhuti_ka_baais_dewal.jpg",
+    "width": 711,
+    "height": 424
+   }
+  ]
  },
  {
   "id": "site-68",

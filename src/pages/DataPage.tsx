@@ -94,6 +94,10 @@ const DataPage = () => {
                 <p className="text-mute mt-3 max-w-3xl">
                     These three entries are provisional until the author confirms them. Until a licence is named, please ask before reusing the data.
                 </p>
+                <p className="text-mute mt-3 max-w-3xl">
+                    The photographs are not part of this. Each belongs to its photographer and has its own licence, shown under the photo and listed
+                    in the images field of the JSON files.
+                </p>
             </Section>
 
             <Section id="citation" title="Suggested citation">
