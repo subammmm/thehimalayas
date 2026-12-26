@@ -19,11 +19,10 @@ POSSIBLY_RELATED = [
     ('N.D.D.126', 'N.D.D.127'),  # same place name and coordinates, different objects
 ]
 
-# Photographs, keyed by entry_no. None are published yet, so the app shows a plain header.
-# 'N.D.D.42': [{'src': '/images/sites/ndd-42-1.jpg', 'alt': 'What the photo shows',
-#               'credit': 'Photographer, year', 'licence': 'CC BY 4.0'}]
-# Put the file itself in public/images/sites/. Only add photographs of that site.
-IMAGES = {}
+# Photographs, keyed by entry_no. The files are in public/images/sites/.
+# Only add photographs of that site, under a licence that allows it.
+IMAGES = json.load(open('scripts/site-photos.json', encoding='utf-8'))
+IMAGE_KEYS = {'src', 'alt', 'caption', 'credit', 'licence', 'licence_url', 'source', 'width', 'height'}
 
 # Plausible bounding box for the survey region; anything outside is a data error.
 LAT_RANGE, LNG_RANGE = (26, 33), (78, 90)
@@ -127,7 +126,7 @@ for i, s in enumerate(sites):
 assert len({r['entry_no'] for r in out}) == len(out), 'duplicate entry_no'
 entry_nos = {r['entry_no'] for r in out}
 assert {e for pair in POSSIBLY_RELATED for e in pair} | set(IMAGES) <= entry_nos, 'unknown entry_no in POSSIBLY_RELATED or IMAGES'
-assert all(set(image) == {'src', 'alt', 'credit', 'licence'} for images in IMAGES.values() for image in images)
+assert all(set(image) == IMAGE_KEYS and os.path.exists('public' + image['src']) for images in IMAGES.values() for image in images)
 
 def metres(a, b):
     rad = math.pi / 180
