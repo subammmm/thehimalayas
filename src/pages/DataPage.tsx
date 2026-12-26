@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Copy, Download } from 'lucide-react';
-import { PageShell } from '../components/PageShell';
+import { PageShell, Section } from '../components/PageShell';
 import { useLocations } from '../hooks/useLocations';
 import { countBy, mapUrl } from '../lib/sites';
 import { datasetCitation, datumLabel } from '../lib/citation';
@@ -34,8 +34,7 @@ const EmbedCode = ({ locations }: { locations: HistoricalSite[] }) => {
     const mapped = locations.filter(site => site.coordinates);
 
     return (
-        <section aria-labelledby="embed" className="mb-16">
-            <h2 id="embed" className="text-3xl mb-4">Embed the map</h2>
+        <Section id="embed" title="Embed the map">
             <p className="max-w-3xl mb-4">
                 A read-only map of the sites with coordinates, for use on another website. It carries a credit and a link back to this atlas.
             </p>
@@ -55,7 +54,7 @@ const EmbedCode = ({ locations }: { locations: HistoricalSite[] }) => {
                 <Copy className="w-4 h-4" aria-hidden="true" />
                 <span aria-live="polite">{copied ? 'Copied' : 'Copy embed code'}</span>
             </button>
-        </section>
+        </Section>
     );
 };
 
@@ -65,17 +64,16 @@ const DataPage = () => {
 
     return (
         <PageShell title="Data" heading="Take the data" intro={<>The full dataset behind this atlas: {locations.length} sites, {mapped} with coordinates and {locations.length - mapped} without.</>}>
-
-            <section aria-labelledby="downloads" className="mb-16">
-                <h2 id="downloads" className="text-3xl mb-4">Downloads</h2>
+            <div className="space-y-16 md:space-y-20">
+            <Section id="downloads" title="Downloads">
                 <ul className="grid gap-4 md:grid-cols-2">
                     {DOWNLOADS.map(([file, label, note]) => (
-                        <li key={file} className="bg-sheet border border-line p-5">
-                            <a href={`/data/${file}`} download className="inline-flex items-center gap-2 font-semibold link">
-                                <Download className="w-4 h-4" aria-hidden="true" />
-                                {label} <span className="font-normal text-mute">({file})</span>
+                        <li key={file} className="flex">
+                            <a href={`/data/${file}`} download className="group flex-1 bg-stone p-5 md:p-6 hover:bg-deep hover:text-white transition-colors">
+                                <span className="flex items-center justify-between gap-3 font-display font-semibold text-2xl leading-tight">{label}<Download className="w-6 h-6 shrink-0" aria-hidden="true" /></span>
+                                <span className="block font-semibold">{file}</span>
+                                <span className="block mt-2 text-mute group-hover:text-white">{note}</span>
                             </a>
-                            <p className="text-mute mt-2">{note}</p>
                         </li>
                     ))}
                 </ul>
@@ -84,10 +82,9 @@ const DataPage = () => {
                     a Commons description sheet): <a href={`${project.repository}/tree/main/exports`} className="link">exports/</a>.
                     Nothing is uploaded automatically.
                 </p>
-            </section>
+            </Section>
 
-            <section aria-labelledby="licence" className="mb-16">
-                <h2 id="licence" className="text-3xl mb-4">Author, licence and datum</h2>
+            <Section id="licence" title="Author, licence and datum">
                 {/* The values and their TODO notes live in src/data/project.json. */}
                 <dl className="space-y-1">
                     <div><dt className="inline text-mute">Author: </dt><dd className="inline">{project.author}</dd></div>
@@ -97,22 +94,20 @@ const DataPage = () => {
                 <p className="text-mute mt-3 max-w-3xl">
                     These three entries are provisional until the author confirms them. Until a licence is named, please ask before reusing the data.
                 </p>
-            </section>
+            </Section>
 
-            <section aria-labelledby="citation" className="mb-16">
-                <h2 id="citation" className="text-3xl mb-4">Suggested citation</h2>
+            <Section id="citation" title="Suggested citation">
                 <p className="bg-sheet border border-line p-4 text-[15px] select-all break-words">
                     {datasetCitation()}
                 </p>
                 <p className="text-mute mt-3">
                     Machine-readable: <a href={`${project.repository}/blob/main/CITATION.cff`} className="link">CITATION.cff</a> in the repository.
                 </p>
-            </section>
+            </Section>
 
             <EmbedCode locations={locations} />
 
-            <section aria-labelledby="dictionary" className="mb-16">
-                <h2 id="dictionary" className="text-3xl mb-4">Data dictionary</h2>
+            <Section id="dictionary" title="Data dictionary">
                 <dl className="divide-y divide-line border-y border-line">
                     {project.fields.map(({ name, description }) => (
                         <div key={name} className="py-3 md:grid md:grid-cols-4 md:gap-6">
@@ -121,10 +116,9 @@ const DataPage = () => {
                         </div>
                     ))}
                 </dl>
-            </section>
+            </Section>
 
-            <section aria-labelledby="notes">
-                <h2 id="notes" className="text-3xl mb-4">Notes on the data</h2>
+            <Section id="notes" title="Notes on the data">
                 <ul className="list-disc pl-5 space-y-2 max-w-3xl">
                     <li>Records are transcribed from the project documentation. Descriptions and sources are published as recorded.</li>
                     <li>The monuments are not individually dated in the dataset, so the atlas does not offer a timeline.</li>
@@ -132,7 +126,8 @@ const DataPage = () => {
                     <li>No photographs of the sites have been published yet, so the atlas shows none.</li>
                     <li>Coordinate datum: {datumLabel}.</li>
                 </ul>
-            </section>
+            </Section>
+            </div>
         </PageShell>
     );
 };

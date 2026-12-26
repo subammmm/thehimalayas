@@ -2,11 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseCoordinates, haversineKm, nearestSites, mapUrl, parseMapParams, matchesFilters, markerPositions } from '../src/lib/sites.ts';
+import { parseCoordinates, haversineKm, nearestSites, mapUrl, parseMapParams, placeLabel, siteTitle, matchesFilters, markerPositions } from '../src/lib/sites.ts';
 import { GLYPHS, TYPE_NOTES, glyphPath } from '../src/lib/glyphs.ts';
 import { reliefPosition } from '../src/lib/relief.ts';
 
 const sites = JSON.parse(readFileSync(new URL('../public/data/sites.json', import.meta.url), 'utf8'));
+// The records as the app holds them (see useLocations.ts)
+const records = sites.map(s => ({ ...s, name: placeLabel(s.location), type: s.site_type, region: s.district, categories: s.site_categories }));
 const near = (actual, expected, tolerance) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`);
 
 test('parseCoordinates reads decimal degrees', () => {
@@ -65,12 +67,12 @@ test('mapUrl and parseMapParams round-trip the map state', () => {
     const state = { query: 'Dullu & co', types: ['Fort / Palace', 'Pillar'], districts: ['Dailekh'], site: 'site-42' };
     const url = mapUrl(state);
     assert.ok(url.startsWith('/map?'));
-    assert.deepEqual(parseMapParams(url.slice('/map'.length)), state);
+    assert.deepEqual(parseMapParams(url.slice('/map'.length), records), state);
 });
 
 test('mapUrl is the bare path when there is no state, and parseMapParams gives empty defaults', () => {
     assert.equal(mapUrl({}), '/map');
-    assert.deepEqual(parseMapParams(''), { query: '', types: [], districts: [], site: undefined });
+    assert.deepEqual(parseMapParams('', records), { query: '', types: [], districts: [], site: undefined });
 });
 
 test('matchesFilters combines search, category and district', () => {
@@ -78,6 +80,26 @@ test('matchesFilters combines search, category and district', () => {
     assert.ok(matchesFilters(s, { query: 'dul', types: ['Fountain'], districts: ['Dailekh'] }));
     assert.ok(!matchesFilters(s, { query: '', types: ['Pillar'], districts: [] }));
     assert.ok(!matchesFilters(s, { query: '', types: [], districts: ['Jumla'] }));
+});
+
+test('parseMapParams ignores case and drops filters the data does not have', () => {
+    const { types, districts } = parseMapParams('?district=jumla&district=Nowhere&type=PILLAR&type=Castle', records);
+    assert.deepEqual({ types, districts }, { types: ['Pillar'], districts: ['Jumla'] });
+});
+
+test('search finds ordinary, Nepali and accented spellings, and words in any order', () => {
+    const found = query => records.filter(s => matchesFilters(s, { query, types: [], districts: [] }));
+    const queries = ['Bhurti', 'Bhurtī', 'Gamgadhi', 'gamga', 'Dullu pillar', 'pillar, dullu', 'Dailekh Bazaar', 'Monastery / Vihara',
+        'Fort / Palace', 'India', 'Kakre Vihar', 'दुल्लु', 'जुम्ला', 'N.D.D.42'];
+    for (const query of queries) assert.ok(found(query).length > 0, query);
+    assert.ok(found('Bhurti').length >= 3);
+    assert.equal(found('  ').length, records.length);
+    assert.equal(found('Dullu zzz').length, 0);
+});
+
+test('a citation leaves out a district that was not recorded', () => {
+    assert.equal(siteTitle(records.find(s => s.id === 'site-27')), 'Place not recorded (N.D.D.27)');
+    assert.equal(siteTitle(records.find(s => s.id === 'site-42')), 'Dullu (N.D.D.42), Dailekh');
 });
 
 test('markerPositions separates sites recorded at the same point and keeps single sites in place', () => {
@@ -89,7 +111,9 @@ test('markerPositions separates sites recorded at the same point and keeps singl
 });
 
 test('every category in the data has its own drawing and note', () => {
+    const monuments = readFileSync(new URL('../src/components/Monument.tsx', import.meta.url), 'utf8');
     for (const category of new Set(sites.flatMap(s => s.site_categories))) {
+        assert.match(monuments, new RegExp(`^    '?${category}'?: <>`, 'm'));
         assert.ok(GLYPHS[category], category);
         assert.ok(TYPE_NOTES[category], category);
     }

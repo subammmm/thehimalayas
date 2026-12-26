@@ -18,6 +18,6 @@ export default defineConfig({
     chunkSizeWarningLimit: 2000
   },
   optimizeDeps: {
-    include: ['mapbox-gl', 'react', 'react-dom', 'framer-motion']
+    include: ['mapbox-gl', 'react', 'react-dom']
   }
 });

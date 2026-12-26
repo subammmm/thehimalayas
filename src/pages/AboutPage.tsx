@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
-import { PageShell } from '../components/PageShell';
+import { Monument, MonumentTile } from '../components/Monument';
+import { PageShell, Section } from '../components/PageShell';
 import { useLocations } from '../hooks/useLocations';
+import { TYPE_NOTES } from '../lib/glyphs';
+import { mapUrl } from '../lib/sites';
 import project from '../data/project.json';
 
 const SOURCES = [
@@ -22,8 +25,9 @@ const AboutPage = () => {
 
     return (
         <PageShell title="About" heading="About the atlas" intro="A digital atlas of historical sites linked to the Khasa Malla kingdom (12th to 14th century) in western Nepal, with related sites in India and Tibet.">
-            <div className="grid md:grid-cols-[1fr_20rem] gap-14">
-                <div className="space-y-5 text-lg max-w-[62ch]">
+            <div className="space-y-16 md:space-y-20">
+            <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-10 lg:gap-14">
+                <div className="space-y-5 text-xl max-w-[58ch]">
                     <p>
                         It records {locations.length} sites: pillars, steles, devals, stupas, temples, fountains and inscriptions.
                         Of these, {mapped} have recorded coordinates and appear on the <Link to="/map" className="link">map</Link>. The
@@ -34,7 +38,20 @@ const AboutPage = () => {
                         where there was one. Most of the monuments are not dated in the dataset, and some are later than the kingdom,
                         so the atlas does not present a timeline.
                     </p>
-                    <h2 className="text-3xl pt-6">The kingdom</h2>
+                    <div className="flex flex-wrap gap-3 pt-3">
+                    <Link to="/map" className="btn">Open the map</Link>
+                    <Link to="/data" className="btn-quiet">Download the data</Link>
+                    <a href={project.repository} target="_blank" rel="noopener noreferrer" className="btn-quiet">Source on GitHub</a>
+                    </div>
+                </div>
+                <figure>
+                    <div className="h-80 flex items-end justify-center bg-valley pt-8"><Monument type="Stele" className="h-full" /></div>
+                    <figcaption className="mt-2 text-sm text-mute">A stele. The drawing shows a kind of monument, not a particular site.</figcaption>
+                </figure>
+            </div>
+
+            <Section id="kingdom" title="The kingdom">
+                <div className="space-y-5 text-lg max-w-[62ch]">
                     <p>
                         The Khasa Malla kingdom was centred on the Karnali basin of western Nepal between the 12th and 14th
                         centuries.<Cite n={1} /> Later inscriptions name its founder as Nagaraja. The first firmly dated king is Krachalla,
@@ -53,12 +70,19 @@ const AboutPage = () => {
                         examples of the Nepali language.<Cite n={3} /> Sinja Valley has been on Nepal’s Tentative List for UNESCO World
                         Heritage since 2008. It is not yet a World Heritage Site.<Cite n={6} />
                     </p>
+                </div>
+            </Section>
+
+            <Section id="sources" title="Sources">
                     <ol className="list-decimal pl-6 space-y-2 text-base text-mute">
                         {SOURCES.map(([text, url], i) => (
                             <li key={url} id={`source-${i + 1}`} className="scroll-mt-24"><a href={url} target="_blank" rel="noopener noreferrer" className="link">{text}</a></li>
                         ))}
                     </ol>
-                    <h2 className="text-3xl pt-6">The drawings</h2>
+            </Section>
+
+            <Section id="drawings" title="The drawings">
+                <div className="space-y-5 text-lg max-w-[62ch]">
                     <p>
                         No photographs of the sites have been published yet. Until they are, each record shows a drawing of
                         its type of site, not a picture of the site itself.
@@ -68,11 +92,20 @@ const AboutPage = () => {
                         sources). The contour lines are 1,000 metres apart.
                     </p>
                 </div>
-                <div className="self-start flex flex-col gap-3">
-                    <Link to="/map" className="btn">Open the map</Link>
-                    <Link to="/data" className="btn-quiet">Download the data</Link>
-                    <a href={project.repository} target="_blank" rel="noopener noreferrer" className="btn-quiet">Source on GitHub</a>
-                </div>
+                <ul className="mt-8 grid sm:grid-cols-2 gap-x-10 border-t border-line">
+                    {Object.entries(TYPE_NOTES).map(([type, note]) => (
+                        <li key={type} className="border-b border-line">
+                            <Link to={mapUrl({ types: [type] })} className="flex items-center gap-4 py-3 leading-tight hover:text-sindoor">
+                                <MonumentTile type={type} className="w-16 h-[4.5rem]" />
+                                <span>
+                                    <span className="block font-display font-semibold text-xl leading-tight">{type}</span>
+                                    <span className="block mt-0.5 text-[15px] text-mute">{note}</span>
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </Section>
             </div>
         </PageShell>
     );

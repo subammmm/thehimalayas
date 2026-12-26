@@ -6,9 +6,40 @@ export interface SiteFilters {
     districts: string[];
 }
 
+// Lower case without accents: "Bhurtī" and "bhurti" are the same. Devanagari signs are kept.
+export const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// Other spellings readers use, by the spelling in the records (folded)
+const ALSO_WRITTEN: Record<string, string> = {
+    ghamgadhi: 'gamgadhi गमगढी',
+    baazar: 'bazaar bazar बजार',
+    dullu: 'दुल्लु दुल्लू',
+    sinja: 'सिञ्जा सिंजा',
+    dailekh: 'दैलेख',
+    jumla: 'जुम्ला',
+    mugu: 'मुगु',
+    surkhet: 'सुर्खेत',
+    kalikot: 'कालिकोट',
+    achham: 'अछाम',
+    bajhang: 'बझाङ',
+    kaski: 'कास्की',
+    nepal: 'नेपाल',
+    india: 'भारत',
+    tibet: 'तिब्बत',
+};
+
+const searchText = (site: HistoricalSite) => {
+    const text = fold([
+        site.name, site.region, site.country, site.type, ...site.categories, site.entry_no, site.description, site.documentation,
+    ].join(' '));
+    const others = Object.entries(ALSO_WRITTEN).filter(([spelling]) => text.includes(spelling)).map(([, other]) => fold(other));
+    return [text, ...others].join(' ');
+};
+
+// Every word of the search has to appear somewhere in the record
 export function matchesFilters(site: HistoricalSite, { query, types, districts }: SiteFilters): boolean {
-    const q = query.trim().toLowerCase();
-    return (q === '' || [site.name, site.region, site.type, site.entry_no].some(text => text.toLowerCase().includes(q))) &&
+    const text = searchText(site);
+    return fold(query).split(/[\s,;/()"“”]+/).every(word => text.includes(word)) &&
         (types.length === 0 || site.categories.some(category => types.includes(category))) &&
         (districts.length === 0 || districts.includes(site.region));
 }
@@ -33,13 +64,18 @@ export function mapUrl({ query = '', types = [], districts = [], site }: Partial
     return search ? `/map?${search}` : '/map';
 }
 
-// Reads the state written by mapUrl back out of a query string.
-export function parseMapParams(search: string): SiteFilters & { site?: string } {
+// Reads the state written by mapUrl back out of a query string. Types and districts are matched to
+// the ones the sites have, whatever their case; unknown ones are dropped, as no control could show them.
+export function parseMapParams(search: string, sites: HistoricalSite[]): SiteFilters & { site?: string } {
     const params = new URLSearchParams(search);
+    const known = (name: string, values: string[]) => {
+        const byLowerCase = new Map(values.map(value => [value.toLowerCase(), value]));
+        return params.getAll(name).map(asked => byLowerCase.get(asked.toLowerCase())).filter(value => value !== undefined);
+    };
     return {
         query: params.get('q') ?? '',
-        types: params.getAll('type'),
-        districts: params.getAll('district'),
+        types: known('type', sites.flatMap(site => site.categories)),
+        districts: known('district', sites.map(site => site.region)),
         site: params.get('site') ?? undefined,
     };
 }
@@ -79,8 +115,12 @@ export function nearestSites(site: HistoricalSite, sites: HistoricalSite[], coun
         .slice(0, count);
 }
 
-// Some records give no district; the data says "N/A".
+// Some records give no place or no district; the data says "N/A".
+export const placeLabel = (place: string) => place === 'N/A' ? 'Place not recorded' : place;
 export const districtLabel = (district: string) => district === 'N/A' ? 'District not recorded' : district;
+
+// A site as named in a citation; the district is left out when none is recorded
+export const siteTitle = (site: HistoricalSite) => `${site.name} (${site.entry_no})${site.region === 'N/A' ? '' : `, ${site.region}`}`;
 
 // Where to draw each mapped site. Sites recorded at exactly the same point are spread on a
 // ~15 m circle so every marker can be clicked; the stored coordinates are not changed.

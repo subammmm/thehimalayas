@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Copy, Printer, Quote, Share2 } from 'lucide-react';
@@ -6,8 +6,9 @@ import { useLocations } from '../hooks/useLocations';
 import { CitationModal } from '../components/location/CitationModal';
 import { SitePhoto } from '../components/location/SitePhoto';
 import { ReliefTexture, SiteHills } from '../components/Hills';
-import { Monument } from '../components/Monument';
-import { PageShell, SiteFooter, SiteHeader } from '../components/PageShell';
+import { Monument, MonumentTile } from '../components/Monument';
+import { PageShell, Section, SiteFooter, SiteHeader } from '../components/PageShell';
+import { SiteRow } from '../components/SiteRow';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { reliefPosition } from '../lib/relief';
 import { districtLabel, mapUrl, nearestSites } from '../lib/sites';
@@ -18,18 +19,13 @@ import type { Location } from '../types';
 const longDate = (date: string) => new Date(date).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
-    <div className="grid grid-cols-[7.5rem_1fr] gap-3 py-2.5">
+    <div className="border-t border-ink/30 pt-2.5 pb-5 print:pb-2">
         <dt className="text-mute">{label}</dt>
-        <dd className="min-w-0">{children}</dd>
+        <dd className="min-w-0 text-xl leading-snug">{children}</dd>
     </div>
 );
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-    <section>
-        <h2 className="text-3xl">{title}</h2>
-        <div className="mt-2 text-lg max-w-[62ch] whitespace-pre-line">{children}</div>
-    </section>
-);
+const distance = (km: number) => km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
 
 const Record = ({ site, locations }: { site: Location; locations: Location[] }) => {
     usePageTitle(`${site.name} (${site.entry_no})`);
@@ -46,6 +42,10 @@ const Record = ({ site, locations }: { site: Location; locations: Location[] }) 
 
     const onRelief = site.coordinates && reliefPosition(site.coordinates);
     const coordinates = site.coordinates && `${site.coordinates.lat.toFixed(6)}, ${site.coordinates.lng.toFixed(6)}`;
+
+    // Without a place on the relief, the drawing stands in the header instead
+    const pictured = onRelief || site.images.length > 0;
+    const drawingNote = <p className="mt-2 text-sm text-mute print:hidden">The drawing shows this kind of monument, not the site itself.</p>;
 
     const copy = async (what: 'link' | 'coordinates', text: string) => {
         await navigator.clipboard.writeText(text);
@@ -75,87 +75,101 @@ const Record = ({ site, locations }: { site: Location; locations: Location[] }) 
                     <div className={`md:max-w-[36rem] ${onRelief ? '' : 'md:pb-16'}`}>
                         <p className="text-lg">{site.type}, {districtLabel(site.region)}, {site.country}</p>
                         <h1 className="text-5xl md:text-7xl mt-2 break-words">{site.name}</h1>
-                        <div className="mt-6 flex flex-wrap gap-2 print:hidden">
-                            <Link to={mapUrl({ site: site.id })} className="btn-gold">{site.coordinates ? 'See it on the map' : 'Open the map'}</Link>
-                            <button onClick={() => setShowCitation(true)} className="btn-ghost"><Quote className="w-4 h-4" aria-hidden="true" />Cite</button>
-                            <button onClick={share} className="btn-ghost">
+                        <div className="mt-6 grid grid-cols-3 sm:flex gap-2 print:hidden">
+                            <Link to={mapUrl({ site: site.id })} className="btn-gold col-span-3">{site.coordinates ? 'See it on the map' : 'Open the map'}</Link>
+                            <button onClick={() => setShowCitation(true)} className="btn-ghost px-2 sm:px-4"><Quote className="w-4 h-4" aria-hidden="true" />Cite</button>
+                            <button onClick={share} className="btn-ghost px-2 sm:px-4">
                                 {copied === 'link' ? <Check className="w-4 h-4" aria-hidden="true" /> : <Share2 className="w-4 h-4" aria-hidden="true" />}
-                                <span aria-live="polite">{copied === 'link' ? 'Link copied' : 'Share'}</span>
+                                <span aria-live="polite">{copied === 'link' ? 'Copied' : 'Share'}</span>
                             </button>
-                            <button onClick={() => window.print()} className="btn-ghost"><Printer className="w-4 h-4" aria-hidden="true" />Print</button>
+                            <button onClick={() => window.print()} className="btn-ghost px-2 sm:px-4"><Printer className="w-4 h-4" aria-hidden="true" />Print</button>
                         </div>
                     </div>
                     {!onRelief && <Monument type={site.categories[0]} className="w-52 md:w-80 shrink-0 self-end md:self-auto print:hidden" />}
                     </div>
                 </header>
 
-                <div className="max-w-6xl mx-auto px-5 md:px-8 pb-24">
-                <div className="mt-12 md:mt-16 grid md:grid-cols-[1fr_20rem] gap-12 md:gap-14">
-                    <div className="space-y-10">
-                        {site.description && <Section title="Description">{site.description}</Section>}
-                        {site.documentation && <Section title="Field notes">{site.documentation}</Section>}
-                        {!site.description && !site.documentation && <p className="text-lg text-mute">No notes were recorded for this site beyond its place and type.</p>}
-                        {site.language && <Section title="Language">{site.language}</Section>}
-                        {site.translation && <Section title="Translation">{site.translation}</Section>}
-                        {site.source && <Section title="Source">{site.source}</Section>}
-                        {possiblyRelated.length > 0 && (
-                            <Section title="Possibly the same site">
-                                {possiblyRelated.map((other, i) => (
-                                    <span key={other.id}>
-                                        {i > 0 && ', '}
-                                        <Link to={`/locations/${other.id}`} className="link">{other.name}, {other.type} ({other.entry_no})</Link>
-                                    </span>
-                                ))}
-                                {' '}has the same place name and coordinates. Both records are kept as written.
-                            </Section>
-                        )}
-                    </div>
-
-                    <aside>
-                        {(onRelief || site.images.length > 0) && <SitePhoto site={site} className="h-72 mb-6 print:hidden" />}
-                        {site.images.length === 0 && <p className="mb-6 text-sm text-mute print:hidden">The drawing shows this kind of monument, not the site itself.</p>}
-                        <dl className="divide-y divide-line border-y border-line">
-                            <Fact label="Entry">{site.entry_no}</Fact>
-                            <Fact label="District">{districtLabel(site.region)}</Fact>
-                            {site.visit_date && <Fact label="Visited">{longDate(site.visit_date)}</Fact>}
-                            {site.phase && <Fact label="Research phase">{site.phase}</Fact>}
-                            <Fact label="Coordinates">
-                                {site.coordinates && coordinates ? (
-                                    <>
-                                        <span className="block tabular-nums">{coordinates}</span>
-                                        <span className="block text-sm text-mute">{datumLabel}</span>
-                                        <span className="flex flex-wrap gap-x-4 mt-1 text-[15px] print:hidden">
-                                            <button onClick={() => copy('coordinates', coordinates)} className="link inline-flex items-center gap-1">
-                                                {copied === 'coordinates' ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-                                                <span aria-live="polite">{copied === 'coordinates' ? 'Copied' : 'Copy'}</span>
-                                            </button>
-                                            <a className="link" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${site.coordinates.lat},${site.coordinates.lng}`}>Google Maps</a>
-                                            <a className="link" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/?mlat=${site.coordinates.lat}&mlon=${site.coordinates.lng}#map=16/${site.coordinates.lat}/${site.coordinates.lng}`}>OpenStreetMap</a>
-                                        </span>
-                                    </>
-                                ) : 'Not recorded'}
-                            </Fact>
-                        </dl>
-                    </aside>
+                <div className="max-w-6xl mx-auto px-5 md:px-8 py-12 md:py-16 space-y-12 text-xl md:text-2xl leading-snug md:leading-snug whitespace-pre-line print:py-4 print:space-y-4 print:text-base">
+                    {site.description && <Section title="Description">{site.description}</Section>}
+                    {site.documentation && <Section title="Field notes">{site.documentation}</Section>}
+                    {!site.description && !site.documentation && <p className="text-lg text-mute">No notes were recorded for this site beyond its place and type.</p>}
+                    {site.language && <Section title="Language">{site.language}</Section>}
+                    {site.translation && <Section title="Translation">{site.translation}</Section>}
+                    {site.source && <Section title="Source">{site.source}</Section>}
+                    {possiblyRelated.length > 0 && (
+                        <Section title="Possibly related">
+                            {possiblyRelated.map((other, i) => (
+                                <span key={other.id}>
+                                    {i > 0 && ', '}
+                                    <Link to={`/locations/${other.id}`} className="link">{other.name}, {other.type} ({other.entry_no})</Link>
+                                </span>
+                            ))}
+                            {' '}has the same place name and coordinates. Both records are kept as written.
+                        </Section>
+                    )}
                 </div>
 
+                <div className="bg-stone print:bg-white">
+                    <div className={`max-w-6xl mx-auto px-5 md:px-8 py-10 md:py-14 grid gap-x-14 gap-y-8 print:block print:py-0 ${pictured ? 'md:grid-cols-[18rem_minmax(0,1fr)]' : ''}`}>
+                        {pictured && (
+                            <div className="print:hidden">
+                                <SitePhoto site={site} className="h-72" />
+                                {site.images.length === 0 && drawingNote}
+                            </div>
+                        )}
+                        <div>
+                            <dl className={`grid grid-cols-2 gap-x-6 md:gap-x-10 [&>:last-child]:col-span-2 lg:[&>:last-child]:col-span-1 ${pictured ? '' : 'lg:grid-cols-none lg:grid-flow-col lg:auto-cols-fr'}`}>
+                                <Fact label="Entry">{site.entry_no}</Fact>
+                                <Fact label="District">{districtLabel(site.region)}</Fact>
+                                {site.visit_date && <Fact label="Visited">{longDate(site.visit_date)}</Fact>}
+                                {site.phase && <Fact label="Research phase">{site.phase}</Fact>}
+                                <Fact label="Coordinates">
+                                    {site.coordinates && coordinates ? (
+                                        <>
+                                            <span className="block tabular-nums">{coordinates}</span>
+                                            <span className="block text-sm text-mute">{datumLabel}</span>
+                                            <span className="flex flex-wrap gap-x-4 mt-1 text-[15px] print:hidden">
+                                                <button onClick={() => copy('coordinates', coordinates)} className="link inline-flex items-center gap-1">
+                                                    {copied === 'coordinates' ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+                                                    <span aria-live="polite">{copied === 'coordinates' ? 'Copied' : 'Copy'}</span>
+                                                </button>
+                                                <a className="link" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${site.coordinates.lat},${site.coordinates.lng}`}>Google Maps</a>
+                                                <a className="link" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/?mlat=${site.coordinates.lat}&mlon=${site.coordinates.lng}#map=16/${site.coordinates.lat}/${site.coordinates.lng}`}>OpenStreetMap</a>
+                                            </span>
+                                        </>
+                                    ) : 'Not recorded'}
+                                </Fact>
+                            </dl>
+                            {!pictured && drawingNote}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="max-w-6xl mx-auto px-5 md:px-8 pb-20">
                 {related.length > 0 && (
-                    <section className="mt-20 print:hidden">
-                        <h2 className="text-3xl">{site.coordinates ? 'Nearby' : `Also in ${site.region === 'N/A' ? 'this group' : site.region}`}</h2>
-                        <ul className="mt-5 divide-y divide-line border-y border-line">
-                            {related.map(({ site: other, km }) => (
-                                <li key={other.id}>
-                                    <Link to={`/locations/${other.id}`} className="flex items-center gap-4 py-3 leading-tight hover:text-sindoor">
-                                        <Monument type={other.categories[0]} className="w-11 shrink-0" />
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block font-semibold text-lg truncate">{other.name}</span>
-                                            <span className="block text-mute truncate">{other.type}</span>
-                                        </span>
-                                        {km !== null && <span className="tabular-nums text-mute">{km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`}</span>}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
+                    <section aria-labelledby="related" className="mt-16 md:mt-20 print:hidden">
+                        <h2 id="related" className="text-4xl md:text-5xl">{site.coordinates ? 'Nearby' : `Also in ${site.region === 'N/A' ? 'this group' : site.region}`}</h2>
+                        {related.length < 3 ? (
+                            <ul className="mt-6 divide-y divide-line border-y border-line">
+                                {related.map(({ site: other }) => (
+                                    <li key={other.id}><Link to={`/locations/${other.id}`} className="block hover:text-sindoor"><SiteRow site={other} /></Link></li>
+                                ))}
+                            </ul>
+                        ) : (
+                            // Two to a row on a phone, where an odd one out leads across the full width
+                            <ul className={`mt-6 grid grid-cols-2 gap-x-4 gap-y-7 ${related.length === 4 ? 'md:grid-cols-4' : `[&>:first-child]:col-span-2 md:[&>:first-child]:col-span-1 ${related.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-5'}`}`}>
+                                {related.map(({ site: other, km }) => (
+                                    <li key={other.id}>
+                                        <Link to={`/locations/${other.id}`} className="group block leading-tight">
+                                            <MonumentTile type={other.categories[0]} className="h-40 group-hover:bg-turmeric transition-colors" />
+                                            <span className="block mt-3 font-display font-semibold text-xl leading-tight break-words group-hover:text-sindoor">{other.name}</span>
+                                            <span className="block mt-1 text-mute">{other.type}</span>
+                                            <span className="block text-mute tabular-nums">{km === null ? other.entry_no : `${distance(km)} away`}</span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </section>
                 )}
 
@@ -180,9 +194,6 @@ const LocationDetailsPage = () => {
     const { id } = useParams();
     const { locations, loading } = useLocations();
     const site = locations.find(other => other.id === id);
-
-    // Moving between sites keeps this page mounted, so start each one at the top
-    useEffect(() => window.scrollTo(0, 0), [id]);
 
     if (site) return <Record key={site.id} site={site} locations={locations} />;
     if (loading) return <p className="min-h-screen flex items-center justify-center text-mute" role="status">Loading</p>;

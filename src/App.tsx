@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PageShell } from './components/PageShell';
+import { ScrollManager } from './components/ScrollManager';
 
 // Lazy load pages for better performance
 const Home = lazy(() => import('./pages/Home'));
@@ -37,6 +38,7 @@ function App() {
             <Route path="/embed" element={<EmbedPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <ScrollManager />
         </Suspense>
       </BrowserRouter>
     </ErrorBoundary>

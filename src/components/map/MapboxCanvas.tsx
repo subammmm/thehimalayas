@@ -17,6 +17,9 @@ interface MapboxCanvasProps {
     fallbackHint?: string;
 }
 
+// Below this zoom the icons would cover each other, so index.css draws dots instead
+const ICON_ZOOM = 10.5;
+
 const drawMarker = (site: HistoricalSite, selected: boolean) =>
     markerSvg(site.categories[0], selected ? { fill: '#C4301C', stroke: '#FFFFFF', size: 40 } : {});
 
@@ -48,6 +51,10 @@ export const MapboxCanvas = ({ locations, onLocationSelect, focusedLocation, fal
         }
 
         instance.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+        const showDots = () => instance.getContainer().classList.toggle('map-far', instance.getZoom() < ICON_ZOOM);
+        showDots();
+        instance.on('zoom', showDots);
 
         // As soon as the style is in, not on 'load': that waits for every satellite tile
         let styleLoaded = false;
@@ -87,7 +94,7 @@ export const MapboxCanvas = ({ locations, onLocationSelect, focusedLocation, fal
             // A real button, so markers can be reached and activated from the keyboard
             const element = document.createElement('button');
             element.type = 'button';
-            element.className = 'cursor-pointer rounded-full';
+            element.className = 'map-marker';
             element.setAttribute('role', 'button'); // otherwise Mapbox marks it as an image
             element.setAttribute('aria-label', `${site.name}, ${site.type}, ${site.entry_no}`);
             element.title = site.name;
@@ -110,12 +117,12 @@ export const MapboxCanvas = ({ locations, onLocationSelect, focusedLocation, fal
         const current = focusedId ? markers.current.get(focusedId) : undefined;
         if (current) {
             current.element.innerHTML = drawMarker(current.site, true);
-            current.element.style.zIndex = '10';
+            current.element.classList.add('is-selected');
         }
         return () => {
             if (!current) return;
             current.element.innerHTML = drawMarker(current.site, false);
-            current.element.style.zIndex = '';
+            current.element.classList.remove('is-selected');
         };
     }, [map, locations, focusedId]);
 

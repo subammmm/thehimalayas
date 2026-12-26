@@ -40,7 +40,7 @@ Author, licence and coordinate datum are set in one place, `src/data/project.jso
 entries mark the values the author still has to confirm. The app, `CITATION.cff`,
 `datapackage.json` and the JSON-LD on `/data` all read from it.
 
-No site photographs are published, so the app shows a line drawing of the site type instead of a picture. To add
+No site photographs are published, so the app shows a drawing of the site type instead of a picture. To add
 one, put the file in `public/images/sites/` and add it to `IMAGES` in
 `scripts/build-sites-json.py` (with `src`, `alt`, `credit` and `licence`), then run `npm run data`.
 `POSSIBLY_RELATED` in the same script holds the "possibly related" cross-references; the script
@@ -55,9 +55,10 @@ at runtime; otherwise the bundled copy is used.
 ## Design
 
 - Colours and fonts are in `tailwind.config.js`; shared pieces (`btn`, `field`, `link`) in `src/index.css`.
-  Eczar (headings) and Mukta (text) are bundled, and both cover Latin and Devanagari.
-- `src/lib/glyphs.ts` holds one line drawing per site category. The pages, the 2D map markers and the
-  3D view all use it, so a new category needs a drawing and a note there (a test checks this).
+  Eczar (headings) and Mukta (text) are bundled. Devanagari is bundled for Eczar only.
+- `src/components/Monument.tsx` holds the coloured drawing of each site category used in the pages, and
+  `src/lib/glyphs.ts` the line drawing used on the 2D and 3D map markers, with a short note on the
+  category. A new category needs all three (a test checks this).
 - The relief on the home page and the locator on each record is `public/images/relief-*.webp`, drawn
   from open elevation data by `scripts/build-relief.mjs`. Its bounds must match `src/lib/relief.ts`.
 
@@ -75,7 +76,9 @@ GitHub Actions runs the same checks plus the data validator on every push and pu
 
 `scripts/prerender.mjs` writes a static `index.html` into `dist/` for `/`, `/map`, `/browse`,
 `/atlas`, `/data`, `/about` and each site page, with that page's title, description, canonical
-and Open Graph tags and a `<noscript>` summary, so crawlers and link previews see the record. The
+and Open Graph tags and a `<noscript>` summary, so crawlers and link previews see the record. It also
+writes `/embed` and `404.html` (both `noindex`); Vercel serves `404.html` with status 404 for any
+unknown address, so a new route has to be added to `prerender.mjs`. The
 app still loads and renders as a single-page app.
 
 ## Routes

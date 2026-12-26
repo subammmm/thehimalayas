@@ -12,22 +12,26 @@ export const Wordmark = () => (
     </Link>
 );
 
+export const SiteNav = ({ className = '' }: { className?: string }) => (
+    <nav aria-label="Main" className={`flex flex-wrap font-semibold ${className}`}>
+        {NAV.map(([label, to]) => (
+            <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) => `py-2 border-b-2 ${isActive ? 'border-turmeric' : 'border-transparent hover:border-white/60'}`}
+            >
+                {label}
+            </NavLink>
+        ))}
+    </nav>
+);
+
 // White on the dark field that every page opens with.
 export const SiteHeader = ({ className = '' }: { className?: string }) => (
     <header className={`on-dark text-white print:hidden ${className}`}>
         <div className="max-w-6xl mx-auto px-5 md:px-8 py-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
             <Wordmark />
-            <nav aria-label="Main" className="flex flex-wrap gap-x-5 md:gap-x-7 font-semibold">
-                {NAV.map(([label, to]) => (
-                    <NavLink
-                        key={to}
-                        to={to}
-                        className={({ isActive }) => `py-2 border-b-2 ${isActive ? 'border-turmeric' : 'border-transparent hover:border-white/60'}`}
-                    >
-                        {label}
-                    </NavLink>
-                ))}
-            </nav>
+            <SiteNav className="gap-x-5 md:gap-x-7" />
         </div>
     </header>
 );
@@ -48,6 +52,14 @@ export const SiteFooter = () => (
             </div>
         </div>
     </footer>
+);
+
+// A titled part of a text page: the heading stands beside the text on a wide screen.
+export const Section = ({ id, title, children }: { id?: string; title: string; children: ReactNode }) => (
+    <section aria-labelledby={id} className="border-t-2 border-ink pt-6 grid lg:grid-cols-[18rem_minmax(0,1fr)] gap-x-14 gap-y-4 print:border-t print:pt-3 print:gap-y-1">
+        <h2 id={id} className="text-4xl md:text-5xl print:text-2xl">{title}</h2>
+        <div className="min-w-0">{children}</div>
+    </section>
 );
 
 // Header, title and footer shared by the text pages.

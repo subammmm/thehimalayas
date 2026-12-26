@@ -1,5 +1,6 @@
 import project from '../data/project.json';
 import type { HistoricalSite } from '../types';
+import { siteTitle } from './sites';
 
 // Author, licence and datum come from src/data/project.json, where the placeholders are marked TODO.
 export const datumLabel = project.datumConfirmed
@@ -13,12 +14,12 @@ export function datasetCitation(date = new Date()): string {
 }
 
 export function siteCitation(site: HistoricalSite, date = new Date()): string {
-    return `${project.author}. (${date.getFullYear()}). ${site.name} (${site.entry_no}), ${site.region}. In ${project.datasetTitle} [data set]. Retrieved ${longDate(date)}, from ${project.siteUrl}/locations/${site.id}`;
+    return `${project.author}. (${date.getFullYear()}). ${siteTitle(site)}. In ${project.datasetTitle} [data set]. Retrieved ${longDate(date)}, from ${project.siteUrl}/locations/${site.id}`;
 }
 
 export function siteBibtex(site: HistoricalSite, date = new Date()): string {
     return `@misc{himalayas_${site.id},
-  title = {${site.name} (${site.entry_no}), ${site.region}},
+  title = {${siteTitle(site)}},
   author = {{${project.author}}},
   year = {${date.getFullYear()}},
   url = {${project.siteUrl}/locations/${site.id}},

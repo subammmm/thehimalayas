@@ -90,7 +90,7 @@ export const CesiumCanvas = ({ locations, onLocationSelect, focusedLocation }: C
                 billboard: {
                     image: svgUrl(markerSvg(site.categories[0], selected ? { fill: '#C4301C', stroke: '#FFFFFF', size: 44 } : { size: 30 })),
                     heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-                    disableDepthTestDistance: 60000, // not half buried in the hillside
+                    disableDepthTestDistance: 300000, // not half buried in the hillside, also from the opening view
                 },
                 label: {
                     text: site.name,
@@ -101,7 +101,7 @@ export const CesiumCanvas = ({ locations, onLocationSelect, focusedLocation }: C
                     style: Cesium.LabelStyle.FILL_AND_OUTLINE,
                     pixelOffset: new Cesium.Cartesian2(0, -30),
                     heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-                    disableDepthTestDistance: 60000,
+                    disableDepthTestDistance: 300000,
                     // From far away the names pile up on each other; the selected one always shows
                     distanceDisplayCondition: selected ? undefined : new Cesium.DistanceDisplayCondition(0, 6000),
                 },
