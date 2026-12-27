@@ -27,6 +27,11 @@ test('every site has at least one category and an images list', () => {
     for (const s of sites) {
         assert.ok(s.site_categories.length > 0, s.entry_no);
         assert.ok(Array.isArray(s.images), s.entry_no);
+        for (const image of s.images) {
+            assert.ok(image.alt && image.credit && image.licence, image.src);
+            assert.match(image.licence_url, /^https:\/\/creativecommons\.org\//);
+            assert.match(image.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+        }
     }
 });
 

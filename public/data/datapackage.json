@@ -111,7 +111,7 @@
      {
       "name": "images",
       "type": "string",
-      "description": "Photographs of the site. Empty for every record at present: no photographs have been published. To add one, put the file in public/images/sites/ and add an entry to IMAGES in scripts/build-sites-json.py, keyed by entry_no, with src, alt, credit and licence; then run `npm run data`. A list of objects in JSON and GeoJSON; the src values separated by \"; \" in the CSV."
+      "description": "Photographs of the site, where one is published. Each has its own photographer, licence and source, separate from the licence of the dataset. To add one, put the file in public/images/sites/ and describe it in scripts/site-photos.json, keyed by entry_no; then run `npm run data`. A list of objects in JSON and GeoJSON; the src values separated by \"; \" in the CSV."
      }
     ],
     "primaryKey": "id",

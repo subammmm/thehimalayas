@@ -66,12 +66,17 @@ export interface Coordinates {
     lng: number;
 }
 
-// A photograph of a site. None are published yet; see IMAGES in scripts/build-sites-json.py.
+// A photograph of a site. They are described in scripts/site-photos.json.
 export interface SiteImage {
     src: string;
     alt: string;
+    caption: string;
     credit: string;
     licence: string;
+    licence_url: string;
+    source: string;
+    width: number;
+    height: number;
 }
 
 // Historical site from Khasa Malla research

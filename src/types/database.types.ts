@@ -1,3 +1,5 @@
+import type { SiteImage } from './index';
+
 export type Json =
     | string
     | number
@@ -23,7 +25,7 @@ export interface Database {
                     // Derived by scripts/build-sites-json.py; absent from the database table.
                     site_categories?: string[];
                     possibly_related?: string[];
-                    images?: { src: string; alt: string; credit: string; licence: string }[];
+                    images?: SiteImage[];
                     documentation: string | null;
                     description: string | null;
                     visit_date: string | null;

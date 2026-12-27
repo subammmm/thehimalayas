@@ -4,7 +4,7 @@ import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Copy, Printer, Quote, Share2 } from 'lucide-react';
 import { useLocations } from '../hooks/useLocations';
 import { CitationModal } from '../components/location/CitationModal';
-import { SitePhoto } from '../components/location/SitePhoto';
+import { SiteGallery, SitePhoto } from '../components/location/SitePhoto';
 import { ReliefTexture, SiteHills } from '../components/Hills';
 import { Monument, MonumentTile } from '../components/Monument';
 import { PageShell, Section, SiteFooter, SiteHeader } from '../components/PageShell';
@@ -44,7 +44,8 @@ const Record = ({ site, locations }: { site: Location; locations: Location[] }) 
     const coordinates = site.coordinates && `${site.coordinates.lat.toFixed(6)}, ${site.coordinates.lng.toFixed(6)}`;
 
     // Without a place on the relief, the drawing stands in the header instead
-    const pictured = onRelief || site.images.length > 0;
+    const photographed = site.images.length > 0;
+    const pictured = onRelief && !photographed;
     const drawingNote = <p className="mt-2 text-sm text-mute print:hidden">The drawing shows this kind of monument, not the site itself.</p>;
 
     const copy = async (what: 'link' | 'coordinates', text: string) => {
@@ -89,6 +90,8 @@ const Record = ({ site, locations }: { site: Location; locations: Location[] }) 
                     </div>
                 </header>
 
+                {photographed && <SiteGallery images={site.images} />}
+
                 <div className="max-w-6xl mx-auto px-5 md:px-8 py-12 md:py-16 space-y-12 text-xl md:text-2xl leading-snug md:leading-snug whitespace-pre-line print:py-4 print:space-y-4 print:text-base">
                     {site.description && <Section title="Description">{site.description}</Section>}
                     {site.documentation && <Section title="Field notes">{site.documentation}</Section>}
@@ -114,7 +117,7 @@ const Record = ({ site, locations }: { site: Location; locations: Location[] }) 
                         {pictured && (
                             <div className="print:hidden">
                                 <SitePhoto site={site} className="h-72" />
-                                {site.images.length === 0 && drawingNote}
+                                {drawingNote}
                             </div>
                         )}
                         <div>
@@ -140,7 +143,7 @@ const Record = ({ site, locations }: { site: Location; locations: Location[] }) 
                                     ) : 'Not recorded'}
                                 </Fact>
                             </dl>
-                            {!pictured && drawingNote}
+                            {!onRelief && drawingNote}
                         </div>
                     </div>
                 </div>
